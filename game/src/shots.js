@@ -75,6 +75,7 @@ export function applyShot(world, shot) {
     setBasket(world, [2, 1, 0, 1]);
     world.beds[10].pour = true;              // frozen watering pour on this bed
     world.gardenerBed = 10;
+    world.targetBed = 10;                    // the bed being watered (inspector)
     world.beds[21].pest = true;              // one pest to shoo…
     world.beds[21].bigPest = true;           // …drawn big, with a PEST! tag
     // stage ribbons: one labelled bed per growth stage
@@ -109,6 +110,7 @@ export function applyShot(world, shot) {
     world.orders[1].done = true; world.orders[1].paid = true;
     world.orders[2].done = true;             // ready to deliver
     world.gardenerBed = 29;
+    world.targetBed = 26;                    // the bed being harvested (inspector)
     world.beds[26].pop = 0.35;
     world.beds[26].coinTag = '+24';          // harvest coin tag over this bed
     // variety among the ripe beds: a few young beds and one pest

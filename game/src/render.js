@@ -1249,30 +1249,49 @@ export function drawRightPanel(ctx, world) {
   cursorY += 54 + GAP;
 
   // IN HAND NOW — tool-in-hand card: the watering can, big, whenever
-  // WATER is selected
+  // WATER is selected. The card stays 84 tall; its rows ride higher so
+  // a bed-inspector line fits along the bottom (see below).
   const cardY = cursorY;
   box(ctx, px, cardY, RIGHT_W - 28, 84, 10, '#22402a', '#3f7350');
-  txt(ctx, 'IN HAND NOW', px + 12, cardY + 13, 11, '#9fc4a8');
+  txt(ctx, 'IN HAND NOW', px + 12, cardY + 11, 11, '#9fc4a8');
   if (world.tool === 'water') {
-    drawCanShape(ctx, px + 52, cardY + 47, 1.9);
-    txt(ctx, 'WATERING CAN', px + 104, cardY + 38, 19, '#bfe3ff');
-    txt(ctx, 'click a bed to pour', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
-    txt(ctx, 'soil moisture +55', px + 104, cardY + 76, 12, '#bcd8c0', 'left', 400);
+    drawCanShape(ctx, px + 52, cardY + 44, 1.7);
+    txt(ctx, 'WATERING CAN', px + 104, cardY + 30, 19, '#bfe3ff');
+    txt(ctx, 'click a bed to pour', px + 104, cardY + 47, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, 'soil moisture +55', px + 104, cardY + 59, 12, '#bcd8c0', 'left', 400);
   } else if (world.tool === 'plant') {
     const crop = cropById(world.seedId);
-    drawFruit(ctx, crop, px + 52, cardY + 47, 20);
-    txt(ctx, crop.name.toUpperCase() + ' SEED', px + 104, cardY + 38, 18, '#ffffff');
-    txt(ctx, 'click an empty bed', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
-    txt(ctx, 'thrives in ' + crop.season.toUpperCase(), px + 104, cardY + 76, 12, '#bcd8c0', 'left', 400);
+    drawFruit(ctx, crop, px + 52, cardY + 44, 17);
+    txt(ctx, crop.name.toUpperCase() + ' SEED', px + 104, cardY + 30, 18, '#ffffff');
+    txt(ctx, 'click an empty bed', px + 104, cardY + 47, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, 'thrives in ' + crop.season.toUpperCase(), px + 104, cardY + 59, 12, '#bcd8c0', 'left', 400);
   } else if (world.tool === 'harvest') {
-    drawFruit(ctx, CROPS[2], px + 52, cardY + 47, 20);
-    txt(ctx, 'HARVEST HANDS', px + 104, cardY + 38, 17, '#ffb52e');
-    txt(ctx, 'click a READY crop', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
-    txt(ctx, 'home quadrant pays +50%', px + 104, cardY + 76, 12, '#bcd8c0', 'left', 400);
+    drawFruit(ctx, CROPS[2], px + 52, cardY + 44, 17);
+    txt(ctx, 'HARVEST HANDS', px + 104, cardY + 30, 17, '#ffb52e');
+    txt(ctx, 'click a READY crop', px + 104, cardY + 47, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, 'home quadrant pays +50%', px + 104, cardY + 59, 12, '#bcd8c0', 'left', 400);
   } else {
-    txt(ctx, '✕', px + 52, cardY + 47, 30, '#ffb52e', 'center');
-    txt(ctx, 'CLEAR / SHOO', px + 104, cardY + 38, 18, '#ffffff');
-    txt(ctx, 'click a bed or a pest', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, '✕', px + 52, cardY + 44, 30, '#ffb52e', 'center');
+    txt(ctx, 'CLEAR / SHOO', px + 104, cardY + 30, 18, '#ffffff');
+    txt(ctx, 'click a bed or a pest', px + 104, cardY + 47, 12, '#bcd8c0', 'left', 400);
+  }
+  // BED INSPECTOR — the bed the gardener is working on: the staged
+  // scene's target bed when one is set (the pour bed, the harvest
+  // bed), else the bed the gardener last acted on. Every value is
+  // read off the bed object itself — crop, stage, live moisture,
+  // and the home-quadrant marker when the crop thrives there.
+  const targetBed = world.beds[world.targetBed != null ? world.targetBed : world.gardenerBed];
+  if (targetBed && targetBed.crop) {
+    const tc = cropById(targetBed.crop);
+    const home = thrivesIn(tc, targetBed.season.id);
+    let line = 'BED: ' + tc.name + ' · ' + STAGE_NAMES[targetBed.stage].toUpperCase() +
+      ' · moisture ' + targetBed.moisture + '%' + (home ? ' · ★ home' : '');
+    ctx.font = f(11, 700);
+    if (ctx.measureText(line).width > RIGHT_W - 52) {
+      line = 'BED: ' + tc.name + ' · ' + STAGE_NAMES[targetBed.stage].toUpperCase() +
+        ' · ' + targetBed.moisture + '%' + (home ? ' · ★ home' : '');
+    }
+    txt(ctx, line, px + 12, cardY + 74, 11, '#ffe9b0');
   }
 }
 
@@ -1435,10 +1454,26 @@ export function drawFestival(ctx, world) {
   ctx.beginPath(); ctx.arc(gx, gy, 22, 0, Math.PI * 2); ctx.fill();
   txt(ctx, grade, gx, gy + 1, 30, '#c96510', 'center', 800);
   txt(ctx, 'GRADE', gx, gy + 43, 9, '#8a7452', 'center', 800);
-  txt(ctx, 'Basket at the fair: ' + CROPS.map((c) => c.name + ' x' + world.basket[c.id]).join(' · '), cx, 486, 13, '#4c3a26', 'center', 400);
-  box(ctx, cx - 120, 492, 240, 50, 12, '#58b368', '#ffffff');
-  txt(ctx, '↻  PLAY AGAIN', cx, 517, 19, '#ffffff', 'center', 800);
-  txt(ctx, 'a fresh 28-day quilt season awaits', cx, 566, 12, '#6b5636', 'center', 400);
+  // HARVEST BY CROP strip: every crop's season total from the same
+  // per-crop harvest counts the BEST CROP row is derived from (they
+  // sum to CROPS HARVESTED). One icon + name + count per crop, the
+  // whole strip centred as a single measured group.
+  box(ctx, cx - 262, 471, 524, 26, 8, '#fffaf0', '#cbbd97');
+  const stripParts = CROPS.map((c) => ({
+    crop: c, label: c.name + ' ×' + (world.cropCounts[c.id] || 0),
+  }));
+  ctx.font = f(12, 700);
+  const stripW = stripParts.reduce((a, p) => a + 21 + ctx.measureText(p.label).width, 0) + (stripParts.length - 1) * 30;
+  let stripX = cx - stripW / 2;
+  for (const p of stripParts) {
+    drawFruit(ctx, p.crop, stripX + 8, 484, 7.5);
+    txt(ctx, p.label, stripX + 21, 484, 12, '#4c3a26');
+    stripX += 21 + ctx.measureText(p.label).width + 30;
+  }
+  txt(ctx, 'Basket at the fair: ' + CROPS.map((c) => c.name + ' x' + world.basket[c.id]).join(' · '), cx, 513, 13, '#4c3a26', 'center', 400);
+  box(ctx, cx - 120, 522, 240, 50, 12, '#58b368', '#ffffff');
+  txt(ctx, '↻  PLAY AGAIN', cx, 547, 19, '#ffffff', 'center', 800);
+  txt(ctx, 'a fresh 28-day quilt season awaits', cx, 586, 12, '#6b5636', 'center', 400);
 }
 
 // ---------------- master draw ----------------
