@@ -302,6 +302,8 @@ export function drawFruit(ctx, crop, x, y, r) {
     ctx.fillStyle = crop.fruit; ctx.fill();
     ctx.save();
     ctx.beginPath(); ctx.ellipse(0, 1, r * 1.15, r * 0.9, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = 'rgba(255,186,92,0.30)'; // warm mid tone under the ribs
+    ctx.beginPath(); ctx.ellipse(-r * 0.16, -r * 0.1, r * 0.66, r * 0.52, -0.25, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = crop.fruitDark; ctx.globalAlpha = 0.6; ctx.lineWidth = Math.max(1.1, r * 0.14);
     for (const k of [-0.62, -0.3, 0, 0.3, 0.62]) {
       ctx.beginPath(); ctx.ellipse(k * r * 1.15, 1, r * 0.34, r * 0.92, 0, 0, Math.PI * 2); ctx.stroke();
@@ -328,9 +330,12 @@ export function drawFruit(ctx, crop, x, y, r) {
     // two leaves behind the cluster's top, inside the stem's own reach
     leafShape(ctx, -2, -r * 0.5, r * 0.62, r * 0.3, -2.2, '#4caf50', '#35793d');
     leafShape(ctx, 2, -r * 0.55, r * 0.55, r * 0.27, -0.9, '#58b368', '#35793d');
+    // soft shadow mass behind the cluster so the berries sit in a bunch
+    ctx.fillStyle = 'rgba(46,20,86,0.28)';
+    ctx.beginPath(); ctx.ellipse(0, r * 0.16, r * 0.98, r * 0.82, 0, 0, Math.PI * 2); ctx.fill();
     // grape-like cluster: each berry a shaded sphere with its own dot
     const berries = [[-r * 0.48, r * 0.18], [r * 0.48, r * 0.18], [-r * 0.24, -r * 0.28],
-                     [r * 0.26, -r * 0.3], [0, r * 0.52], [0, -r * 0.02]];
+                     [r * 0.26, -r * 0.3], [0, r * 0.52], [0, -r * 0.02], [0, -r * 0.52]];
     for (const [dx, dy] of berries) {
       ctx.fillStyle = crop.fruitDark;
       ctx.beginPath(); ctx.arc(dx, dy + r * 0.1, r * 0.5, 0, Math.PI * 2); ctx.fill();
@@ -352,6 +357,8 @@ export function drawFruit(ctx, crop, x, y, r) {
     ctx.beginPath(); ctx.ellipse(0, 1, r * 0.85, r * 1.05, 0, 0, Math.PI * 2); ctx.clip();
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
     for (const k of [-0.52, 0, 0.52]) ctx.fillRect(k * r * 0.85 - r * 0.13, -r, r * 0.26, r * 2.1);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; // broad mid sheen down the left half
+    ctx.beginPath(); ctx.ellipse(-r * 0.14, 0, r * 0.48, r * 0.78, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(70,140,180,0.25)';
     ctx.beginPath(); ctx.ellipse(r * 0.2, r * 0.75, r * 0.8, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; // spherical light from the top-left
@@ -374,6 +381,8 @@ export function drawFruit(ctx, crop, x, y, r) {
     ctx.beginPath(); ctx.arc(0, 1, r * 0.95, 0, Math.PI * 2); ctx.fill();
     ctx.save();
     ctx.beginPath(); ctx.arc(0, 1, r * 0.95, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = 'rgba(255,110,80,0.28)'; // warm mid tone bridging base and light
+    ctx.beginPath(); ctx.ellipse(-r * 0.06, -r * 0.04, r * 0.64, r * 0.54, -0.3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.26)'; // light top
     ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.42, r * 0.55, r * 0.36, -0.4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(120,10,0,0.18)'; // shaded underside grounds the sphere
@@ -462,6 +471,98 @@ function drawDividerFences(ctx) {
   }
 }
 
+// One signature prop per quadrant, placed only where the lawn is
+// genuinely empty: spring/summer in the top band right of the banner
+// pill (bed frames start 1px below their ground line, name tags 2px
+// below), autumn/winter standing in an inter-bed gap of the bottom
+// band, horizontally clear of every moisture bar and % pill.
+function drawQuadrantDecor(ctx) {
+  const topGy = GRID_Y + 22, botGy = GRID_Y + GRID_H;
+  // SPRING: a blossom sprig at the quadrant's top-right corner
+  {
+    const x = GRID_X + 352, gy = topGy;
+    ctx.strokeStyle = '#7a5636'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 2, gy); ctx.quadraticCurveTo(x - 1, gy - 9, x - 4, gy - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 1, gy - 8); ctx.lineTo(x + 6, gy - 13); ctx.stroke();
+    ctx.lineCap = 'butt';
+    for (const [bx, by] of [[-4, -17], [6, -14], [-1, -10], [3, -19]]) {
+      ctx.fillStyle = '#ff9ec4';
+      for (let p = 0; p < 5; p++) {
+        const a = p / 5 * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(x + bx + Math.cos(a) * 1.9, gy + by + Math.sin(a) * 1.9, 1.7, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#ffd94d';
+      ctx.beginPath(); ctx.arc(x + bx, gy + by, 0.9, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,158,196,0.8)';
+    ctx.beginPath(); ctx.ellipse(x - 6, gy - 1.2, 2.6, 1.2, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 6, gy - 1.6, 2.6, 1.2, -0.4, 0, Math.PI * 2); ctx.fill();
+  }
+  // SUMMER: two small sunflowers at the top-right corner
+  {
+    const x = GRID_X + GRID_W / 2 + 352, gy = topGy;
+    ctx.strokeStyle = '#3f7d33'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 4, gy); ctx.lineTo(x - 4, gy - 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 5, gy); ctx.lineTo(x + 5, gy - 14); ctx.stroke();
+    ctx.lineCap = 'butt';
+    leafShape(ctx, x - 4, gy - 5, 6, 2.6, -0.5, '#4da75e', '#35793d');
+    leafShape(ctx, x + 5, gy - 7, 6, 2.6, -2.6, '#4da75e', '#35793d');
+    for (const [hx, hy, hr] of [[-4, -12, 4.5], [5, -16, 5]]) {
+      ctx.fillStyle = '#ffb52e';
+      for (let p = 0; p < 8; p++) {
+        const a = p / 8 * Math.PI * 2;
+        ctx.beginPath(); ctx.ellipse(x + hx + Math.cos(a) * hr * 0.78, gy + hy + Math.sin(a) * hr * 0.78, 2.4, 1.2, a, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#6e4520';
+      ctx.beginPath(); ctx.arc(x + hx, gy + hy, hr * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a5f2a';
+      ctx.beginPath(); ctx.arc(x + hx - 1, gy + hy - 1, 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + hx + 1.2, gy + hy + 0.8, 0.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // AUTUMN: a tiny pumpkin pile in the bottom band's inter-bed gap
+  {
+    const x = GRID_X + 191, gy = botGy - 1;
+    ctx.fillStyle = 'rgba(60,30,0,0.35)'; // ground shadow lifts it off the lawn
+    ctx.beginPath(); ctx.ellipse(x, gy - 0.5, 13, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    const mini = (cx, cy, rx, ry) => {
+      ctx.fillStyle = '#e07f24';
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(146,64,10,0.85)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(120,50,0,0.22)'; // shaded underside
+      ctx.beginPath(); ctx.ellipse(cx, cy + ry * 0.55, rx * 0.8, ry * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.ellipse(cx - rx * 0.3, cy - ry * 0.35, rx * 0.4, ry * 0.26, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5da244'; ctx.fillRect(cx - 0.8, cy - ry - 1.6, 1.6, 2.2);
+    };
+    mini(x - 6, gy - 4.6, 5.5, 4.6);
+    mini(x + 6, gy - 4.6, 5.5, 4.6);
+    mini(x, gy - 11.5, 5, 4.2);
+  }
+  // WINTER: a tiny snowman in the bottom band's inter-bed gap
+  {
+    const x = GRID_X + GRID_W / 2 + 190, gy = botGy;
+    ctx.strokeStyle = '#7a5636'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 5, gy - 11); ctx.lineTo(x - 7, gy - 14.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 5, gy - 11); ctx.lineTo(x + 7, gy - 13.5); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(x, gy - 6, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dceefc';
+    ctx.beginPath(); ctx.ellipse(x + 2, gy - 3.4, 4.6, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(x, gy - 16.5, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(x - 4.4, gy - 13.4, 8.8, 2.2); // scarf
+    ctx.fillStyle = '#26303a';
+    ctx.beginPath(); ctx.arc(x - 1.6, gy - 17.6, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 1.6, gy - 17.6, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, gy - 7.5, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f07f2e';
+    ctx.beginPath(); ctx.moveTo(x + 1, gy - 15.8); ctx.lineTo(x + 5.4, gy - 14.9); ctx.lineTo(x + 1, gy - 14.2); ctx.closePath(); ctx.fill();
+  }
+}
+
 // ---------------- the quilt of beds ----------------
 
 export function drawQuiltBackdrop(ctx, world) {
@@ -483,6 +584,7 @@ export function drawQuiltBackdrop(ctx, world) {
     ctx.strokeRect(qx + 1, qy + 1, GRID_W / 2 - 2, GRID_H / 2 - 2);
   }
   drawDividerFences(ctx);
+  drawQuadrantDecor(ctx);
   // stitching cross in the middle of the quilt
   ctx.strokeStyle = 'rgba(38,48,58,0.35)'; ctx.lineWidth = 2;
   ctx.setLineDash([7, 6]);
@@ -624,10 +726,10 @@ export function drawPlant(ctx, bed, cx, cy) {
     ctx.beginPath(); ctx.moveTo(-0.8, 20); ctx.quadraticCurveTo(1.4, 8, -0.4, -2); ctx.stroke();
     ctx.lineCap = 'butt';
     // two pointed leaves with veins, dark under / light over
-    leafShape(ctx, -1, -2, 16, 5.4, -2.5, leafDark, leafDark);
-    leafShape(ctx, 1, -3, 16, 5.4, -0.62, crop.leaf, leafDark);
-    leafShape(ctx, -1, -2, 13, 4.4, -2.5, leafLight, leafDark);
-    leafShape(ctx, 0, -4, 11, 4.2, -1.5, leafLight, leafDark); // centre leaf stands upright
+    leafShape(ctx, -1, -2, 18, 6, -2.5, leafDark, leafDark);
+    leafShape(ctx, 1, -3, 18, 6, -0.62, crop.leaf, leafDark);
+    leafShape(ctx, -1, -2, 15, 5, -2.5, leafLight, leafDark);
+    leafShape(ctx, 0, -4, 13, 4.8, -1.5, leafLight, leafDark); // centre leaf stands upright
   } else if (stage === 2) {
     ctx.fillStyle = 'rgba(0,0,0,0.17)';
     ctx.beginPath(); ctx.ellipse(0, 25, 19, 4.6, 0, 0, Math.PI * 2); ctx.fill();
@@ -643,10 +745,14 @@ export function drawPlant(ctx, bed, cx, cy) {
     leafShape(ctx, 1, -22, 15, 7.8, -0.85, crop.leaf, leafDark);
     leafShape(ctx, 0, -10, 14, 7, -1.5, leafLight, leafDark);
     leafShape(ctx, 2, -3, 13, 6.4, -0.35, leafLight, leafDark); // low front leaf fills the bush
-    // two small buds in the crop's fruit colour
+    // an extra mid pair so the growing bush reads fuller on both sides
+    leafShape(ctx, -2, -15, 15, 7.4, -2.62, leafLight, leafDark);
+    leafShape(ctx, 2, -19, 14, 7, -0.52, leafLight, leafDark);
+    // three small buds in the crop's fruit colour
     ctx.fillStyle = crop.fruit;
     ctx.beginPath(); ctx.arc(9, -9, 2.7, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(-10, -16, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-4, -25, 2.2, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 0.8;
     drawFruit(ctx, crop, 6, -13, 6.5);
     ctx.globalAlpha = 1;
@@ -669,6 +775,9 @@ export function drawPlant(ctx, bed, cx, cy) {
     leafShape(ctx, 0, -13, 14, 7.2, -1.5, leafLight, leafDark);
     leafShape(ctx, -3, -1, 15, 7.4, -2.95, leafLight, leafDark); // bright skirt leaves at the base
     leafShape(ctx, 3, -5, 14, 7, -0.2, leafLight, leafDark);
+    // fuller clusters cupping the two side fruits
+    leafShape(ctx, -13, -11, 16, 8.2, -2.7, leafLight, leafDark);
+    leafShape(ctx, 14, -23, 16, 8.2, -0.45, leafLight, leafDark);
     drawFruit(ctx, crop, -11, -6, 10.5);
     drawFruit(ctx, crop, 12, -18, 10.5);
     drawFruit(ctx, crop, 0, -30, 9.5);
@@ -739,6 +848,12 @@ export function drawBeds(ctx, world) {
     // wooden plank frame with corner pegs around the soil
     box(ctx, x + 4, y + 23, CELL_W - 8, CELL_H - 44, 10, '#a4713e', '#7d5527');
     box(ctx, x + 6.5, y + 25.5, CELL_W - 13, 5, 3, '#c08d4e');
+    // plank shading: bottom plank in shade, left edge lit, right edge dark
+    box(ctx, x + 6.5, y + CELL_H - 26.5, CELL_W - 13, 5, 3, '#8a5a2e');
+    ctx.fillStyle = 'rgba(255,235,200,0.20)';
+    ctx.fillRect(x + 7, y + 31, 3, CELL_H - 62);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(x + CELL_W - 10, y + 31, 3, CELL_H - 62);
     // wood grain dashes along the frame's top plank
     ctx.fillStyle = 'rgba(90,58,26,0.5)';
     for (const gx of [16, 38, 62]) ctx.fillRect(x + gx, y + 27.6, 9, 1.4);
@@ -756,8 +871,12 @@ export function drawBeds(ctx, world) {
     for (let band = 0; band < 6; band++) {
       ctx.fillStyle = band % 2 ? 'rgba(0,0,0,0.13)' : 'rgba(255,235,200,0.08)';
       ctx.fillRect(x + 10, y + 29 + band * 14, CELL_W - 20, 8);
-      ctx.fillStyle = 'rgba(0,0,0,0.20)';
+      ctx.fillStyle = 'rgba(255,240,210,0.14)'; // ridge top catches the light
+      ctx.fillRect(x + 10, y + 30 + band * 14, CELL_W - 20, 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.20)'; // furrow shadow line
       ctx.fillRect(x + 10, y + 36 + band * 14, CELL_W - 20, 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.08)'; // soft falloff under the shadow
+      ctx.fillRect(x + 10, y + 38 + band * 14, CELL_W - 20, 2);
     }
     if (wet) {
       // glossy wet sheen: a soft diagonal light band across the soil
@@ -1103,6 +1222,8 @@ export function drawGardener(ctx, world) {
   ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(0, -43, 9.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(190,120,60,0.35)';
   ctx.beginPath(); ctx.arc(3, -43, 8.2, -0.9, 0.9); ctx.lineTo(3, -43); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'; // soft round highlight on the lit cheek
+  ctx.beginPath(); ctx.ellipse(-3.6, -45.6, 3, 4.4, -0.3, 0, Math.PI * 2); ctx.fill();
   // straw hat: crown with a red band and a wide brim over a shade brim
   ctx.fillStyle = '#d9a92f';
   ctx.beginPath(); ctx.ellipse(0, -50.2, 22, 4.4, 0, 0, Math.PI * 2); ctx.fill();
@@ -1111,6 +1232,8 @@ export function drawGardener(ctx, world) {
   ctx.fillStyle = '#c0392b'; ctx.fillRect(-8.5, -52.4, 17, 3);
   ctx.fillStyle = '#f2c14e';
   ctx.beginPath(); ctx.ellipse(0, -51.4, 22, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(150,90,40,0.22)'; // shadow the brim casts on the forehead
+  ctx.beginPath(); ctx.ellipse(0, -47.9, 7.4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(240,130,110,0.5)';
   ctx.beginPath(); ctx.arc(-6.2, -40.3, 1.7, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(6.4, -40.3, 1.7, 0, Math.PI * 2); ctx.fill();
@@ -1186,6 +1309,8 @@ function drawScarecrow(ctx, x, y) {
   ctx.fillStyle = '#eec98f'; ctx.beginPath(); ctx.arc(0, -46, 8.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(160,110,50,0.35)';
   ctx.beginPath(); ctx.arc(2.6, -46, 7.3, -0.9, 0.9); ctx.lineTo(2.6, -46); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.20)'; // soft round highlight on the burlap
+  ctx.beginPath(); ctx.ellipse(-3, -48.4, 2.8, 4, -0.3, 0, Math.PI * 2); ctx.fill();
   // straw hat — crown with a shirt-red band over a wide brim
   ctx.fillStyle = '#d9a92f';
   ctx.beginPath(); ctx.ellipse(0, -50.6, 19, 3.6, 0, 0, Math.PI * 2); ctx.fill();
