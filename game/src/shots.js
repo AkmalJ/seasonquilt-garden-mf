@@ -4,6 +4,7 @@
 // every stage of growth shows somewhere on the quilt at once.
 
 import { CROPS } from './plants.js';
+import { SEASONS } from './config.js';
 import { checkOrders } from './world.js';
 
 // [cropId, stage, moisture] per bed index (row-major, 8 x 4 = 32 beds).
@@ -41,6 +42,7 @@ function fillBeds(world, table) {
     bed.bigPest = false;
     bed.tag = null;
     bed.coinTag = null;
+    bed.nameTag = null;
   });
 }
 
@@ -80,6 +82,11 @@ export function applyShot(world, shot) {
     world.beds[2].tag = 'SPROUT';
     world.beds[16].tag = 'GROWING';
     world.beds[4].tag = 'RIPE';
+    // crop-name pills on unripe, pest-free beds (top-right corner clear)
+    world.beds[1].nameTag = 'TOMATO';
+    world.beds[5].nameTag = 'BERRY';
+    world.beds[13].nameTag = 'PUMPKIN';
+    world.beds[27].nameTag = 'FROSTMELON';
     world.log = ['Watered the Berry bed', 'Tomato ripened in SPRING', 'Day 9 dawns', 'A pest is near the melons!'];
     checkOrders(world);
     return;
@@ -111,6 +118,11 @@ export function applyShot(world, shot) {
     world.beds[23].stage = 0;                // frostmelon seed
     world.beds[14].pest = true;
     world.beds[14].bigPest = true;
+    // crop-name pills on unripe beds (top-right corner clear)
+    world.beds[2].nameTag = 'TOMATO';
+    world.beds[6].nameTag = 'BERRY';
+    world.beds[19].nameTag = 'PUMPKIN';
+    world.beds[23].nameTag = 'FROSTMELON';
     world.log = ['Order delivered: 4 Berry +55', 'Pumpkin order ready!', 'Harvested Frostmelon +30', 'Day 21 dawns'];
     return;
   }
@@ -128,6 +140,16 @@ export function applyShot(world, shot) {
     world.bestCrop = 'pumpkin';
     world.cropCounts = { tomato: 12, berry: 10, pumpkin: 13, frostmelon: 6 };
     for (const o of world.orders) { o.done = true; o.paid = true; }
+    // festival extras, derived from this scene's own state: the order
+    // rewards actually collected (45 + 55 + 60) and the quadrant that
+    // holds the most ripe beds in the staged field
+    world.orderCoinsEarned = world.orders.reduce((a, o) => a + (o.paid ? o.reward : 0), 0);
+    let bestCount = -1;
+    world.bestQuadrant = SEASONS[0].name;
+    for (const s of SEASONS) {
+      const n = world.beds.filter((b) => b.crop && b.stage === 3 && b.season.id === s.id).length;
+      if (n > bestCount) { bestCount = n; world.bestQuadrant = s.name; }
+    }
     world.gardenerBed = 29;
     world.log = ['Season complete — Festival Day!', 'All 3 orders delivered!', 'Best crop: Pumpkin x13'];
     return;

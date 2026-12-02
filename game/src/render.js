@@ -7,7 +7,7 @@ import {
   GRID_X, GRID_Y, GRID_W, GRID_H, COLS, ROWS, CELL_W, CELL_H, PATH_Y,
   SEASONS, TOOLS, seasonOfBed, seasonOfDay,
 } from './config.js';
-import { CROPS, STAGE_NAMES, cropById, thrivesIn } from './plants.js';
+import { CROPS, STAGE_NAMES, RIPE, cropById, daysPerStage, thrivesIn } from './plants.js';
 
 const FONT = "'Trebuchet MS','Segoe UI',Verdana,sans-serif";
 function f(px, weight) { return `${weight || 700} ${px}px ${FONT}` }
@@ -382,6 +382,40 @@ export function drawSeasonBanners(ctx) {
   }
 }
 
+// Low fences along the two quadrant dividers plus a little stone plaza
+// where they cross. Drawn in the backdrop pass, so the beds cover the
+// fences wherever a frame sits — the fences only ever show in the lawn
+// gaps between beds, never over a bed, badge or label.
+function drawDividerFences(ctx) {
+  const dx = GRID_X + GRID_W / 2;
+  const dy = GRID_Y + GRID_H / 2;
+  // vertical fence: two slim rails + posts in the 8px gap between the
+  // left and right quadrant bed frames, running the quilt's full height
+  ctx.fillStyle = '#8a6844';
+  ctx.fillRect(dx - 3.4, GRID_Y + 4, 1.8, GRID_H - 8);
+  ctx.fillRect(dx + 1.6, GRID_Y + 4, 1.8, GRID_H - 8);
+  for (let y = GRID_Y + 8; y < GRID_Y + GRID_H - 10; y += 30) {
+    box(ctx, dx - 2.5, y, 5, 12, 2, '#a4713e', '#7d5527');
+  }
+  // horizontal fence: posts + two rails in the lawn band between the
+  // top and bottom bed rows (below row 1's moisture bars, above row 2's
+  // season banners, which are drawn later and stay on top)
+  const fy = dy - 7;
+  ctx.fillStyle = '#8a6844';
+  ctx.fillRect(GRID_X + 6, fy + 3, GRID_W - 12, 2.2);
+  ctx.fillRect(GRID_X + 6, fy + 9, GRID_W - 12, 2.2);
+  for (let x = GRID_X + 10; x < GRID_X + GRID_W - 8; x += 34) {
+    box(ctx, x, fy, 5, 15, 2, '#a4713e', '#7d5527');
+  }
+  // stone plaza where the fences cross: a cluster of flat grey stones
+  for (const [ox, oy, r] of [[-5, -4, 5], [5, -5, 4.4], [0, 4, 5.4], [-6, 5, 3.8], [6, 5, 3.8]]) {
+    ctx.fillStyle = '#9a958c';
+    ctx.beginPath(); ctx.ellipse(dx + ox, dy + oy, r, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c0bbb1';
+    ctx.beginPath(); ctx.ellipse(dx + ox - 1, dy + oy - 1, r * 0.5, r * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 // ---------------- the quilt of beds ----------------
 
 export function drawQuiltBackdrop(ctx, world) {
@@ -402,6 +436,7 @@ export function drawQuiltBackdrop(ctx, world) {
     ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3;
     ctx.strokeRect(qx + 1, qy + 1, GRID_W / 2 - 2, GRID_H / 2 - 2);
   }
+  drawDividerFences(ctx);
   // stitching cross in the middle of the quilt
   ctx.strokeStyle = 'rgba(38,48,58,0.35)'; ctx.lineWidth = 2;
   ctx.setLineDash([7, 6]);
@@ -417,7 +452,7 @@ export function drawQuiltBackdrop(ctx, world) {
 // beds are drawn over it, so it can never touch a bed, badge or label.
 function drawQuadrantTexture(ctx, s, qx, qy) {
   const qw = GRID_W / 2, qh = GRID_H / 2;
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 46; i++) {
     const seedA = i * 97.7 + qx * 0.37 + qy * 1.13;
     const px = qx + 8 + ((seedA * 13.7) % (qw - 16));
     const py = qy + 8 + ((seedA * 7.9) % (qh - 16));
@@ -689,9 +724,23 @@ export function drawBeds(ctx, world) {
         ctx.fill();
       }
     }
-    // moisture bar
-    box(ctx, x + 10, y + CELL_H - 17, CELL_W - 20, 8, 4, 'rgba(20,26,32,0.65)');
-    box(ctx, x + 10, y + CELL_H - 17, Math.max(4, (CELL_W - 20) * bed.moisture / 100), 8, 4, bed.moisture < 30 ? '#ff7043' : '#4db2ff');
+    // growth progress: a thin second bar on the bed frame's bottom-right
+    // plank (the ★ home text owns the left of that plank) — the fraction
+    // of the road to ripe already travelled, from the bed's real stage
+    // plus the watered days it has banked toward the next one
+    if (bed.crop) {
+      const prog = Math.min(1, (bed.stage + bed.growth / daysPerStage(cropById(bed.crop))) / (RIPE + 1));
+      box(ctx, x + 50, y + CELL_H - 27, 38, 5, 2.5, 'rgba(20,26,32,0.55)');
+      if (prog > 0) box(ctx, x + 50, y + CELL_H - 27, Math.max(3, 38 * prog), 5, 2.5, bed.stage === RIPE ? '#ffd94d' : '#8bc34a');
+    }
+    // moisture bar — planted beds also get a numeric % pill beside it
+    const barW = bed.crop ? 44 : CELL_W - 20;
+    box(ctx, x + 10, y + CELL_H - 17, barW, 8, 4, 'rgba(20,26,32,0.65)');
+    box(ctx, x + 10, y + CELL_H - 17, Math.max(4, barW * bed.moisture / 100), 8, 4, bed.moisture < 30 ? '#ff7043' : '#4db2ff');
+    if (bed.crop) {
+      box(ctx, x + 58, y + CELL_H - 19, 30, 12, 6, 'rgba(20,26,32,0.65)');
+      txt(ctx, Math.round(bed.moisture) + '%', x + 73, y + CELL_H - 13, 10, '#bfe3ff', 'center', 800);
+    }
     // thirsty marker
     if (bed.crop && bed.moisture < 30) {
       ctx.fillStyle = '#4db2ff';
@@ -722,6 +771,15 @@ export function drawBeds(ctx, world) {
     if (bed.tag) {
       box(ctx, x + CELL_W / 2 - 30, y + CELL_H - 48, 60, 14, 7, '#22402a', '#ffd94d');
       txt(ctx, bed.tag, x + CELL_W / 2, y + CELL_H - 41, 9, '#ffffff', 'center', 800);
+    }
+    // staged crop-name tag: a small dark pill in the bed's top-right
+    // corner (staged beds are picked unripe and pest-free, so the corner
+    // is always clear of READY badges, PEST tags and thirsty drops)
+    if (bed.nameTag) {
+      ctx.font = f(9, 800);
+      const nw = ctx.measureText(bed.nameTag).width + 12;
+      box(ctx, x + CELL_W - nw - 5, y + 24, nw, 13, 6, 'rgba(38,48,58,0.88)');
+      txt(ctx, bed.nameTag, x + CELL_W - nw / 2 - 5, y + 30.5, 9, '#ffe082', 'center', 800);
     }
     // staged harvest coin tag, gold pill on the bed's right side below
     // the READY badge (top-left) and clear of the plant's top fruit
@@ -798,6 +856,90 @@ export function drawParticles(ctx, world) {
 
 // ---------------- gardener + scarecrow + bee ----------------
 
+// Path-strip props, drawn in the strip's empty stretches with tiny name
+// labels underneath. `gy` is the ground line they stand on.
+function drawWheelbarrow(ctx, cx, gy) {
+  // soil heap with a sprout, peeking over the tray rim
+  ctx.fillStyle = '#6e5233';
+  ctx.beginPath(); ctx.ellipse(cx - 2, gy - 24, 17, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#3f9e4d'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - 2, gy - 27); ctx.lineTo(cx - 2, gy - 32); ctx.stroke();
+  ctx.fillStyle = '#58b368';
+  ctx.beginPath(); ctx.ellipse(cx - 6, gy - 33, 4.6, 2.4, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx + 2, gy - 34, 4.6, 2.4, 0.5, 0, Math.PI * 2); ctx.fill();
+  // tray: green trapezoid with a light rim and a dark base band
+  ctx.fillStyle = '#3f7d44';
+  ctx.beginPath();
+  ctx.moveTo(cx - 26, gy - 24); ctx.lineTo(cx + 26, gy - 24);
+  ctx.lineTo(cx + 17, gy - 10); ctx.lineTo(cx - 17, gy - 10);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#58b368'; ctx.fillRect(cx - 26, gy - 26, 52, 4);
+  ctx.fillStyle = '#2f5d33'; ctx.fillRect(cx - 17, gy - 13, 34, 3);
+  // handles + legs + wheel
+  ctx.strokeStyle = '#7a5636'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - 24, gy - 16); ctx.lineTo(cx - 33, gy - 11); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + 18, gy - 10); ctx.lineTo(cx + 24, gy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 12, gy - 10); ctx.lineTo(cx - 16, gy); ctx.stroke();
+  ctx.fillStyle = '#37474f';
+  ctx.beginPath(); ctx.arc(cx + 24, gy - 2, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd94d';
+  ctx.beginPath(); ctx.arc(cx + 24, gy - 2, 2.6, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawBeehive(ctx, cx, gy) {
+  // three stacked golden tiers, each with a shade band, under a roof arc
+  const tiers = [[40, 11], [46, 11], [50, 11]];
+  tiers.forEach(([w, h], i) => {
+    const ty = gy - 33 + i * 11;
+    box(ctx, cx - w / 2, ty, w, h, 5, '#f2c14e', '#d9a92f');
+    ctx.fillStyle = '#d9a92f'; ctx.fillRect(cx - w / 2 + 3, ty + h - 3.4, w - 6, 2.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(cx - w / 2 + 3, ty + 1.6, w - 6, 2);
+  });
+  ctx.fillStyle = '#d9a92f';
+  ctx.beginPath(); ctx.ellipse(cx, gy - 33, 21, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
+  // entrance hole in the bottom tier + two bees on duty
+  ctx.fillStyle = '#5a4632';
+  ctx.beginPath(); ctx.ellipse(cx, gy - 5.5, 5, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+  for (const [bx, by] of [[cx - 32, gy - 30], [cx + 31, gy - 20]]) {
+    ctx.fillStyle = '#ffd94d';
+    ctx.beginPath(); ctx.ellipse(bx, by, 3.6, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#26303a'; ctx.fillRect(bx - 0.8, by - 2.8, 1.6, 5.6);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(bx, by - 4.4, 3, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawCompost(ctx, cx, gy) {
+  // leafy heap spilling over the rim: browns and greens in layers
+  ctx.fillStyle = '#7a9a3d';
+  ctx.beginPath(); ctx.ellipse(cx - 8, gy - 31, 13, 5.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#a4713e';
+  ctx.beginPath(); ctx.ellipse(cx + 7, gy - 32, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#58b368';
+  ctx.beginPath(); ctx.ellipse(cx, gy - 35, 10, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c96510';
+  ctx.beginPath(); ctx.ellipse(cx - 14, gy - 29, 4.6, 2.6, 0.6, 0, Math.PI * 2); ctx.fill();
+  // slatted wooden bin
+  box(ctx, cx - 22, gy - 30, 44, 30, 3, '#8a6844', '#6e5233');
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(cx - 22, gy - 20.5, 44, 2.4);
+  ctx.fillRect(cx - 22, gy - 10.5, 44, 2.4);
+  ctx.fillStyle = 'rgba(255,235,200,0.25)';
+  ctx.fillRect(cx - 22, gy - 29, 44, 2);
+  ctx.fillStyle = '#6e5233';
+  ctx.fillRect(cx - 22, gy - 30, 4, 30); ctx.fillRect(cx + 18, gy - 30, 4, 30);
+}
+
+function drawPathProps(ctx) {
+  const gy = PATH_Y + 40; // ground line: props stand on the path
+  drawWheelbarrow(ctx, GRID_X + 364, gy);
+  drawBeehive(ctx, GRID_X + 449, gy);
+  drawCompost(ctx, GRID_X + 619, gy);
+  txt(ctx, 'WHEELBARROW', GRID_X + 364, PATH_Y + 51, 9, '#5a4632', 'center', 800);
+  txt(ctx, 'BEEHIVE', GRID_X + 449, PATH_Y + 51, 9, '#5a4632', 'center', 800);
+  txt(ctx, 'COMPOST', GRID_X + 619, PATH_Y + 51, 9, '#5a4632', 'center', 800);
+}
+
 export function drawGardener(ctx, world) {
   const bed = world.beds[world.gardenerBed];
   const gx = GRID_X + bed.col * CELL_W + CELL_W / 2;
@@ -807,6 +949,7 @@ export function drawGardener(ctx, world) {
   ctx.fillRect(GRID_X, PATH_Y, GRID_W, VIEW_H - PATH_Y);
   ctx.fillStyle = '#cbb489';
   for (let i = 0; i < 16; i++) ctx.fillRect(GRID_X + i * 48 + 8, PATH_Y + 30, 30, 5);
+  drawPathProps(ctx);
   // scarecrow at the left end of the path
   drawScarecrow(ctx, GRID_X + 30, 692);
   // bee looping near the right end
@@ -905,44 +1048,81 @@ export function drawRightPanel(ctx, world) {
   ctx.fillRect(RIGHT_X, BODY_Y, 3, VIEW_H - BODY_Y);
   const px = RIGHT_X + 14;
 
-  txt(ctx, 'HARVEST BASKET', px, BODY_Y + 16, 14, '#5a4632');
+  txt(ctx, 'HARVEST BASKET', px, BODY_Y + 14, 14, '#5a4632');
   CROPS.forEach((crop, i) => {
-    const y = BODY_Y + 30 + i * 30;
-    box(ctx, px, y, RIGHT_W - 28, 26, 7, '#fffaf0', '#cbbd97');
-    drawFruit(ctx, crop, px + 16, y + 13, 8.5);
-    txt(ctx, crop.name, px + 32, y + 13, 13, '#4c3a26');
-    txt(ctx, 'x ' + world.basket[crop.id], px + RIGHT_W - 44, y + 13, 16, '#22402a', 'right');
-    txt(ctx, crop.sellPrice + 'c each', px + 150, y + 13, 10, '#a08c62', 'left', 400);
+    const y = BODY_Y + 21 + i * 24;
+    box(ctx, px, y, RIGHT_W - 28, 21, 7, '#fffaf0', '#cbbd97');
+    drawFruit(ctx, crop, px + 13, y + 10.5, 7.5);
+    txt(ctx, crop.name, px + 26, y + 10.5, 12, '#4c3a26');
+    txt(ctx, 'x ' + world.basket[crop.id], px + RIGHT_W - 44, y + 10.5, 15, '#22402a', 'right');
+    txt(ctx, crop.sellPrice + 'c each', px + 140, y + 10.5, 10, '#a08c62', 'left', 400);
   });
 
-  const ordersY = BODY_Y + 162;
+  const ordersY = BODY_Y + 130;
   txt(ctx, 'ORDERS · click READY to deliver', px, ordersY, 14, '#5a4632');
   world.orders.forEach((order, i) => {
     const crop = cropById(order.crop);
-    const y = ordersY + 12 + i * 46;
+    const y = ordersY + 10 + i * 36;
     const ready = order.done && !order.paid;
-    box(ctx, px, y, RIGHT_W - 28, 40, 8, order.paid ? '#dff2d8' : ready ? '#ffe9b0' : '#fffaf0', order.paid ? '#58b368' : ready ? '#f2a03d' : '#cbbd97');
-    drawFruit(ctx, crop, px + 17, y + 20, 10);
-    txt(ctx, order.need + ' x ' + crop.name, px + 34, y + 14, 14, '#4c3a26');
-    txt(ctx, 'reward ' + order.reward + ' coins', px + 34, y + 31, 11, '#8a7452', 'left', 400);
-    if (order.paid) txt(ctx, '✓ PAID', px + RIGHT_W - 42, y + 20, 14, '#2e7d32', 'right', 800);
-    else if (ready) txt(ctx, 'READY!', px + RIGHT_W - 42, y + 20, 14, '#c96510', 'right', 800);
-    else txt(ctx, Math.min(world.basket[order.crop], order.need) + '/' + order.need, px + RIGHT_W - 42, y + 20, 14, '#8a7452', 'right');
+    box(ctx, px, y, RIGHT_W - 28, 32, 8, order.paid ? '#dff2d8' : ready ? '#ffe9b0' : '#fffaf0', order.paid ? '#58b368' : ready ? '#f2a03d' : '#cbbd97');
+    drawFruit(ctx, crop, px + 15, y + 16, 9);
+    txt(ctx, order.need + ' x ' + crop.name, px + 31, y + 11, 13, '#4c3a26');
+    txt(ctx, 'reward ' + order.reward + ' coins', px + 31, y + 23, 10, '#8a7452', 'left', 400);
+    if (order.paid) txt(ctx, '✓ PAID', px + RIGHT_W - 42, y + 16, 13, '#2e7d32', 'right', 800);
+    else if (ready) txt(ctx, 'READY!', px + RIGHT_W - 42, y + 16, 13, '#c96510', 'right', 800);
+    else txt(ctx, Math.min(world.basket[order.crop], order.need) + '/' + order.need, px + RIGHT_W - 42, y + 16, 13, '#8a7452', 'right');
   });
 
-  const logY = ordersY + 12 + 3 * 46 + 14;
+  const logY = ordersY + 10 + 3 * 36 + 14;
   txt(ctx, 'GARDEN LOG', px, logY, 14, '#5a4632');
-  world.log.slice(0, 4).forEach((line, i) => {
-    txt(ctx, '· ' + line, px, logY + 20 + i * 17, 12, i === 0 ? '#4c3a26' : '#8a7452', 'left', 400);
+  world.log.slice(0, 3).forEach((line, i) => {
+    txt(ctx, '· ' + line, px, logY + 14 + i * 13, 12, i === 0 ? '#4c3a26' : '#8a7452', 'left', 400);
   });
 
-  // quilt tip card fills the panel between the log and the tool card
-  const tipY = logY + 96;
+  // market card: every crop's real sell price from the crop table, plus
+  // its home-quadrant price at the game's +50% home bonus
+  const marketY = logY + 50;
+  txt(ctx, 'MARKET · sell prices', px, marketY, 14, '#5a4632');
+  CROPS.forEach((crop, i) => {
+    const y = marketY + 14 + i * 12;
+    drawFruit(ctx, crop, px + 7, y, 5.5);
+    ctx.font = f(11, 800);
+    const nw = ctx.measureText(crop.name).width;
+    txt(ctx, crop.name, px + 18, y, 11, '#4c3a26', 'left', 800);
+    txt(ctx, crop.sellPrice + 'c · home ' + Math.round(crop.sellPrice * 1.5) + 'c', px + 21 + nw, y, 11, '#6b5636', 'left', 400);
+    txt(ctx, '★ ' + SEASONS.find((s) => s.id === crop.season).name, px + RIGHT_W - 28, y, 10, '#a08c62', 'right', 800);
+  });
+
+  // garden stats: four mini tiles computed live from the beds array
+  const statsY = marketY + 62;
+  txt(ctx, 'GARDEN STATS', px, statsY, 14, '#5a4632');
+  const planted = world.beds.filter((b) => b.crop).length;
+  const ripe = world.beds.filter((b) => b.crop && b.stage === RIPE).length;
+  const avgMoist = Math.round(world.beds.reduce((a, b) => a + b.moisture, 0) / world.beds.length);
+  const pests = world.beds.filter((b) => b.pest).length;
+  const tiles = [
+    ['PLANTED', planted + ' / ' + world.beds.length], ['RIPE NOW', String(ripe)],
+    ['AVG MOIST', avgMoist + '%'], ['PESTS', String(pests)],
+  ];
+  tiles.forEach(([label, value], i) => {
+    const tx = px + (i % 2) * 150, ty = statsY + 8 + Math.floor(i / 2) * 22;
+    box(ctx, tx, ty, 146, 20, 6, '#fffaf0', '#cbbd97');
+    txt(ctx, label, tx + 8, ty + 10, 10, '#8a7452', 'left', 800);
+    txt(ctx, value, tx + 138, ty + 10, 13, '#22402a', 'right', 800);
+  });
+
+  // season effects card (replaces the old quilt tip, tip line kept):
+  // the current season, how much of it is left, what follows it, and
+  // the home-quadrant bonus rule — all read from the season table
   const seasonNow = seasonOfDay(Math.min(world.day, 28));
-  box(ctx, px, tipY, RIGHT_W - 28, 62, 10, seasonNow.sky, seasonNow.accent);
-  txt(ctx, 'QUILT TIP', px + 12, tipY + 15, 11, '#5a4632', 'left', 800);
-  txt(ctx, 'Crops pay +50% and grow faster', px + 12, tipY + 33, 12, '#4c3a26', 'left', 400);
-  txt(ctx, 'in their home quadrant ★  Now: ' + seasonNow.name, px + 12, tipY + 50, 12, '#4c3a26', 'left', 400);
+  const daysLeft = seasonNow.dayTo - Math.min(world.day, 28);
+  const seasonNext = SEASONS[(SEASONS.indexOf(seasonNow) + 1) % SEASONS.length];
+  const fxY = statsY + 52;
+  box(ctx, px, fxY, RIGHT_W - 28, 62, 10, seasonNow.sky, seasonNow.accent);
+  txt(ctx, 'SEASON EFFECTS', px + 12, fxY + 13, 11, '#5a4632', 'left', 800);
+  txt(ctx, seasonNow.name + ' · ' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' left · next ' + seasonNext.name, px + 12, fxY + 28, 11, '#4c3a26', 'left', 400);
+  txt(ctx, '★ Home quadrant pays +50% sell price', px + 12, fxY + 42, 11, '#4c3a26', 'left', 400);
+  txt(ctx, 'Tip: water before NEXT DAY so crops grow', px + 12, fxY + 55, 11, '#4c3a26', 'left', 400);
 
   // tool-in-hand card: the watering can, big, whenever WATER is selected
   const cardY = VIEW_H - 118;
@@ -986,8 +1166,8 @@ export function drawTitle(ctx, world) {
   ctx.fillStyle = 'rgba(24,36,26,0.34)';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const cx = VIEW_W / 2;
-  box(ctx, cx - 300, 132, 600, 404, 18, 'rgba(244,236,217,0.94)', '#22402a');
-  stitchBorder(ctx, cx - 300, 132, 600, 404);
+  box(ctx, cx - 300, 122, 600, 424, 18, 'rgba(244,236,217,0.94)', '#22402a');
+  stitchBorder(ctx, cx - 300, 122, 600, 424);
   const letters = 'SEASONQUILT';
   ctx.font = f(58, 800);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -995,27 +1175,38 @@ export function drawTitle(ctx, world) {
   for (let i = 0; i < letters.length; i++) {
     ctx.fillStyle = SEASONS[i % 4].accent;
     ctx.textAlign = 'left';
-    ctx.fillText(letters[i], lx, 182);
+    ctx.fillText(letters[i], lx, 176);
     lx += ctx.measureText(letters[i]).width;
   }
-  txt(ctx, 'One Garden · Four Seasons at Once', cx, 226, 21, '#22402a', 'center');
-  txt(ctx, 'Your quilt is split into SPRING · SUMMER · AUTUMN · WINTER', cx, 258, 14, '#6b5636', 'center', 400);
-  txt(ctx, 'quadrants — all growing side by side, all year.', cx, 278, 14, '#6b5636', 'center', 400);
+  txt(ctx, 'One Garden · Four Seasons at Once', cx, 220, 21, '#22402a', 'center');
+  txt(ctx, 'Your quilt is split into SPRING · SUMMER · AUTUMN · WINTER', cx, 252, 14, '#6b5636', 'center', 400);
+  txt(ctx, 'quadrants — all growing side by side, all year.', cx, 272, 14, '#6b5636', 'center', 400);
   const rows = [
     'PLANT seeds from the pouch — each crop thrives in one quadrant',
     'WATER with the can in hand · NEXT DAY grows watered crops',
     'HARVEST ripe crops, fill ORDERS, shoo pests, reach Day 28',
   ];
-  rows.forEach((line, i) => txt(ctx, line, cx, 310 + i * 24, 14, '#4c3a26', 'center', 400));
+  rows.forEach((line, i) => txt(ctx, line, cx, 304 + i * 24, 14, '#4c3a26', 'center', 400));
   SEASONS.forEach((s, i) => {
     const bx = cx - 264 + i * 136;
-    box(ctx, bx, 388, 124, 30, 8, s.accent, '#ffffff');
-    txt(ctx, s.name, bx + 62, 403, 13, '#26303a', 'center', 800);
+    box(ctx, bx, 380, 124, 30, 8, s.accent, '#ffffff');
+    txt(ctx, s.name, bx + 62, 395, 13, '#26303a', 'center', 800);
+  });
+  // feature chips: the game's real numbers, one chip each, laid out as
+  // a single centred row under the season buttons
+  const chips = ['32 BEDS', '4 CROPS', '4 SEASONS AT ONCE', '3 ORDERS', '28-DAY SEASON'];
+  ctx.font = f(10, 800);
+  const chipWs = chips.map((c) => ctx.measureText(c).width + 18);
+  let chipX = cx - (chipWs.reduce((a, b) => a + b, 0) + (chips.length - 1) * 8) / 2;
+  chips.forEach((c, i) => {
+    box(ctx, chipX, 420, chipWs[i], 22, 11, '#22402a', '#3f7350');
+    txt(ctx, c, chipX + chipWs[i] / 2, 431, 10, '#ffe082', 'center', 800);
+    chipX += chipWs[i] + 8;
   });
   const pulse = 0.5 + 0.5 * Math.sin(world.time * 3);
-  box(ctx, cx - 130, 428, 260, 50, 12, '#f2a03d', '#ffffff');
-  txt(ctx, '▶  CLICK TO START', cx, 453, 20, '#40260a', 'center', 800);
-  txt(ctx, 'Mouse + keys 1-4 · N next day · P pause · M sound', cx, 500, 12, '#6b5636', 'center', 400);
+  box(ctx, cx - 130, 452, 260, 48, 12, '#f2a03d', '#ffffff');
+  txt(ctx, '▶  CLICK TO START', cx, 476, 20, '#40260a', 'center', 800);
+  txt(ctx, 'Mouse + keys 1-4 · N next day · P pause · M sound', cx, 522, 12, '#6b5636', 'center', 400);
   if (pulse > 0.9) txt(ctx, '', cx, 0, 1, '#000000', 'center', 400);
 }
 
@@ -1023,25 +1214,40 @@ export function drawFestival(ctx, world) {
   ctx.fillStyle = 'rgba(24,36,26,0.5)';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const cx = VIEW_W / 2;
-  box(ctx, cx - 300, 118, 600, 470, 18, 'rgba(244,236,217,0.98)', '#f2a03d');
-  stitchBorder(ctx, cx - 300, 118, 600, 470);
-  txt(ctx, '🎉 FESTIVAL DAY 🎉', cx, 158, 32, '#22402a', 'center', 800);
-  txt(ctx, 'Day 28 · the whole quilt season is complete', cx, 190, 15, '#6b5636', 'center', 400);
+  box(ctx, cx - 300, 106, 600, 492, 18, 'rgba(244,236,217,0.98)', '#f2a03d');
+  stitchBorder(ctx, cx - 300, 106, 600, 492);
+  txt(ctx, '🎉 FESTIVAL DAY 🎉', cx, 146, 32, '#22402a', 'center', 800);
+  txt(ctx, 'Day 28 · the whole quilt season is complete', cx, 178, 15, '#6b5636', 'center', 400);
   const best = world.bestCrop !== '—' ? cropById(world.bestCrop).name : '—';
+  // order coins actually earned: the rewards of every paid order
+  const orderCoins = world.orderCoinsEarned != null
+    ? world.orderCoinsEarned
+    : world.orders.filter((o) => o.paid).reduce((a, o) => a + o.reward, 0);
+  // best quadrant: the season quadrant holding the most ripe beds now
+  let bestQuadrant = world.bestQuadrant;
+  if (!bestQuadrant) {
+    let bestCount = -1;
+    for (const s of SEASONS) {
+      const n = world.beds.filter((b) => b.crop && b.stage === RIPE && b.season.id === s.id).length;
+      if (n > bestCount) { bestCount = n; bestQuadrant = s.name; }
+    }
+  }
   const rows = [
     ['FINAL SCORE', String(world.score)],
     ['COINS IN PURSE', String(world.coins)],
     ['CROPS HARVESTED', String(world.harvested)],
     ['ORDERS DELIVERED', world.orders.filter((o) => o.paid).length + ' / 3'],
+    ['ORDER COINS EARNED', String(orderCoins)],
     ['BEST CROP', best + (world.cropCounts[world.bestCrop] ? ' x ' + world.cropCounts[world.bestCrop] : '')],
+    ['BEST QUADRANT', bestQuadrant],
   ];
   rows.forEach(([label, value], i) => {
-    const y = 226 + i * 44;
-    box(ctx, cx - 262, y, 524, 36, 8, i % 2 ? '#fffaf0' : '#ffe9b0', '#cbbd97');
-    txt(ctx, label, cx - 244, y + 18, 14, '#5a4632');
-    txt(ctx, value, cx + 244, y + 18, 19, '#22402a', 'right', 800);
+    const y = 198 + i * 39;
+    box(ctx, cx - 262, y, 524, 34, 8, i % 2 ? '#fffaf0' : '#ffe9b0', '#cbbd97');
+    txt(ctx, label, cx - 244, y + 17, 14, '#5a4632');
+    txt(ctx, value, cx + 244, y + 17, 19, '#22402a', 'right', 800);
   });
-  txt(ctx, 'Basket at the fair: ' + CROPS.map((c) => c.name + ' x' + world.basket[c.id]).join(' · '), cx, 462, 13, '#4c3a26', 'center', 400);
+  txt(ctx, 'Basket at the fair: ' + CROPS.map((c) => c.name + ' x' + world.basket[c.id]).join(' · '), cx, 486, 13, '#4c3a26', 'center', 400);
   box(ctx, cx - 120, 492, 240, 50, 12, '#58b368', '#ffffff');
   txt(ctx, '↻  PLAY AGAIN', cx, 517, 19, '#ffffff', 'center', 800);
   txt(ctx, 'a fresh 28-day quilt season awaits', cx, 566, 12, '#6b5636', 'center', 400);

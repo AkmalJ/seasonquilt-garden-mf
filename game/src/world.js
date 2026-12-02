@@ -18,6 +18,7 @@ export function makeBed(col, row) {
     bigPest: false,    // staged oversized pest with a PEST! tag
     tag: null,         // staged stage ribbon label, e.g. 'SEED'
     coinTag: null,     // staged harvest coin tag, e.g. '+24'
+    nameTag: null,     // staged crop-name pill, e.g. 'TOMATO'
   };
 }
 
