@@ -245,6 +245,21 @@ export function drawFruit(ctx, crop, x, y, r) {
   ctx.restore();
 }
 
+// Season banner tags, drawn as their own pass AFTER the beds and weather
+// (see drawGame): first-row plants and falling petals used to cross the
+// banner and nibble its letters — most visibly the SPRING "S"/"P".
+export function drawSeasonBanners(ctx) {
+  for (let q = 0; q < 4; q++) {
+    const s = SEASONS[q];
+    const qx = GRID_X + (q % 2) * GRID_W / 2;
+    const qy = GRID_Y + Math.floor(q / 2) * GRID_H / 2;
+    // icon left, name left-aligned after a clear gap so no letter touches it
+    box(ctx, qx + 8, qy + 7, 124, 20, 10, s.accent, '#ffffff');
+    drawSeasonIcon(ctx, s.id, qx + 21, qy + 17);
+    txt(ctx, s.name, qx + 36, qy + 17, 13, '#26303a', 'left', 800);
+  }
+}
+
 // ---------------- the quilt of beds ----------------
 
 export function drawQuiltBackdrop(ctx, world) {
@@ -263,10 +278,6 @@ export function drawQuiltBackdrop(ctx, world) {
     ctx.globalAlpha = 1;
     ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3;
     ctx.strokeRect(qx + 1, qy + 1, GRID_W / 2 - 2, GRID_H / 2 - 2);
-    // season banner tag
-    box(ctx, qx + 8, qy + 7, 118, 20, 10, s.accent, '#ffffff');
-    txt(ctx, s.name, qx + 67, qy + 17, 13, '#26303a', 'center', 800);
-    drawSeasonIcon(ctx, s.id, qx + 22, qy + 17);
   }
   // stitching cross in the middle of the quilt
   ctx.strokeStyle = 'rgba(38,48,58,0.35)'; ctx.lineWidth = 2;
@@ -554,7 +565,7 @@ export function drawGardener(ctx, world) {
   ctx.fillStyle = '#cbb489';
   for (let i = 0; i < 16; i++) ctx.fillRect(GRID_X + i * 48 + 8, PATH_Y + 30, 30, 5);
   // scarecrow at the left end of the path
-  drawScarecrow(ctx, GRID_X + 30, 694);
+  drawScarecrow(ctx, GRID_X + 30, 692);
   // bee looping near the right end
   const bx = GRID_X + GRID_W - 44 + Math.sin(world.time * 1.3) * 16;
   const by = gy + 12 + Math.cos(world.time * 2.1) * 6;
@@ -591,15 +602,38 @@ export function drawGardener(ctx, world) {
 }
 
 function drawScarecrow(ctx, x, y) {
+  // Sam the scarecrow, drawn at full strip height (hat crown 666 -> post base
+  // 716, inside the 664-720 path strip) with thick strokes and a rust-red
+  // shirt so the figure reads at thumbnail scale, not as a pale signpost.
   ctx.save(); ctx.translate(x, y);
-  ctx.scale(0.82, 0.82); // whole scarecrow — hat to post base — inside the strip
-  ctx.strokeStyle = '#8a6844'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 26); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-16, -8); ctx.lineTo(16, -8); ctx.stroke();
-  ctx.fillStyle = '#b08968'; ctx.fillRect(-10, -16, 20, 24);
-  ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(0, -26, 8.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(0, -32, 13, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-  txt(ctx, 'SAM', 0, -4, 8, '#fffaf0', 'center', 800);
+  ctx.lineCap = 'round';
+  // post + outstretched arm bar
+  ctx.strokeStyle = '#7a5636'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, 24); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-21, -3); ctx.lineTo(21, -3); ctx.stroke();
+  // straw hands poking past the sleeves
+  ctx.strokeStyle = '#e8c766'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-21, -3); ctx.lineTo(-26, 0); ctx.moveTo(21, -3); ctx.lineTo(26, 0); ctx.stroke();
+  // shirt body with a darker belt stripe and straw at the hem
+  ctx.fillStyle = '#c65b39'; ctx.fillRect(-13, -7, 26, 20);
+  ctx.fillStyle = '#a34a2e'; ctx.fillRect(-13, 1, 26, 3.5);
+  ctx.strokeStyle = '#e8c766'; ctx.lineWidth = 2.4;
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 5, 13); ctx.lineTo(i * 5 - 2, 18); ctx.stroke(); }
+  // head + face
+  ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(0, -13.5, 7.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#26303a';
+  ctx.beginPath(); ctx.arc(-2.8, -14.5, 1.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(2.8, -14.5, 1.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#26303a'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(0, -11.5, 3.2, 0.25, Math.PI - 0.25); ctx.stroke();
+  // straw hat — crown + wide brim
+  ctx.fillStyle = '#f2c14e';
+  ctx.fillRect(-7, -26, 14, 5);
+  ctx.beginPath(); ctx.ellipse(0, -21, 15, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#d9a92f'; ctx.fillRect(-7, -22.5, 14, 2.4);
+  // SAM name plaque on the chest
+  box(ctx, -12, 3, 24, 10, 3, '#5a4632', '#3d2d1e');
+  txt(ctx, 'SAM', 0, 8, 8, '#fffaf0', 'center', 800);
   ctx.restore();
 }
 
@@ -760,6 +794,7 @@ export function drawGame(ctx, world) {
   drawQuiltBackdrop(ctx, world);
   drawBeds(ctx, world);
   drawParticles(ctx, world);
+  drawSeasonBanners(ctx);
   drawGardener(ctx, world);
   drawLeftPanel(ctx, world);
   drawRightPanel(ctx, world);
