@@ -57,6 +57,7 @@ export function createWorld() {
     gardenerFace: 1,
     bestCrop: '—',
     cropCounts: {},
+    dusk: false,             // staged golden-hour wash; only shots.js sets it
     time: 0,
     message: '',
     messageTimer: 0,

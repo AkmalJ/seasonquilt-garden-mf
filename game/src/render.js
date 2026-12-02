@@ -1768,6 +1768,17 @@ export function drawGame(ctx, world) {
   drawHud(ctx, world);
   drawCalendar(ctx, world);
   drawToast(ctx, world);
+  // Staged dusk wash (screenshot scenes only): a warm golden-hour
+  // gradient over the finished frame. world.dusk is set solely by
+  // shots.js staging — normal play never sets it. The alphas stay
+  // low so every pill, badge and line of text underneath stays crisp.
+  if (world.dusk) {
+    const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    grad.addColorStop(0, 'rgba(255,170,60,0.10)');
+    grad.addColorStop(1, 'rgba(120,50,120,0.08)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
   if (world.mode === 'title') drawTitle(ctx, world);
   if (world.mode === 'festival') drawFestival(ctx, world);
   if (world.paused && world.mode === 'play') {

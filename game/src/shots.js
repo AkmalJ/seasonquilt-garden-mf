@@ -30,6 +30,21 @@ const HARVEST_DAY = [
   ['tomato', 3, 68], ['berry', 2, 48], ['frostmelon', 3, 88], ['pumpkin', 3, 84],
 ];
 
+// Shot 3 staging: a mid-harvest patchwork — ripe beds beside freshly
+// harvested bare soil and young replantings, so the board pattern
+// reads nothing like shot 2's uniform growing field at a glance.
+// A null crop is a harvested-empty bed (bare soil, moisture bar only).
+const HARVEST_RUSH = [
+  ['tomato', 3, 66], ['tomato', 3, 72], [null, 0, 48], ['tomato', 2, 50],
+  ['berry', 3, 74], ['berry', 3, 68], ['berry', 1, 44], [null, 0, 52],
+  ['tomato', 3, 78], [null, 0, 44], ['berry', 3, 70], ['tomato', 1, 40],
+  ['pumpkin', 3, 86], ['pumpkin', 2, 54], ['berry', 3, 76], [null, 0, 47],
+  ['pumpkin', 3, 82], [null, 0, 50], ['pumpkin', 2, 58], ['pumpkin', 1, 46],
+  ['frostmelon', 3, 92], ['frostmelon', 2, 64], [null, 0, 55], ['frostmelon', 0, 52],
+  ['pumpkin', 0, 38], ['frostmelon', 3, 94], ['pumpkin', 3, 86], ['frostmelon', 1, 52],
+  ['tomato', 3, 68], ['berry', 2, 48], ['frostmelon', 3, 88], ['pumpkin', 3, 84],
+];
+
 function fillBeds(world, table) {
   world.beds.forEach((bed, i) => {
     const [crop, stage, moisture] = table[i % table.length];
@@ -93,35 +108,40 @@ export function applyShot(world, shot) {
     return;
   }
   if (shot === '3') {
+    // HARVEST RUSH at dusk: a patchwork board mid-harvest (ripe beds,
+    // bare harvested soil, young replantings) under a golden-hour
+    // wash — deliberately a different picture from shot 2's uniform
+    // growing field. cropCounts sum to `harvested`, and each crop's
+    // count is its basket contents plus any delivered order of it.
     world.mode = 'play';
     world.day = 21;
     world.coins = 486;
     world.water = 82;
     world.score = 1240;
-    world.harvested = 27;
+    world.harvested = 25;
     world.tool = 'harvest';
     world.seedId = 'pumpkin';
-    fillBeds(world, HARVEST_DAY);
+    world.dusk = true;                       // dusk wash, this scene only
+    fillBeds(world, HARVEST_RUSH);
     setSeeds(world, [2, 3, 4, 2]);
     setBasket(world, [5, 6, 3, 4]);
-    world.bestCrop = 'pumpkin';
-    world.cropCounts = { tomato: 8, berry: 7, pumpkin: 9, frostmelon: 3 };
+    world.bestCrop = 'berry';
+    world.cropCounts = { tomato: 8, berry: 10, pumpkin: 3, frostmelon: 4 };
     world.orders[0].done = true; world.orders[0].paid = true;
     world.orders[1].done = true; world.orders[1].paid = true;
     world.orders[2].done = true;             // ready to deliver
     world.gardenerBed = 29;
     world.targetBed = 26;                    // the bed being harvested (inspector)
     world.beds[26].pop = 0.35;
-    world.beds[26].coinTag = '+24';          // harvest coin tag over this bed
-    // variety among the ripe beds: a few young beds and one pest
-    world.beds[6].stage = 1;                 // berry sprout
-    world.beds[19].stage = 1;                // pumpkin sprout
-    world.beds[24].stage = 0;                // pumpkin seed
-    world.beds[23].stage = 0;                // frostmelon seed
+    // frozen harvest coin tags, each the bed's real sell value
+    // (all three sit in the crop's home quadrant, so +50% applies)
+    world.beds[0].coinTag = '+24';           // tomato in SPRING
+    world.beds[26].coinTag = '+36';          // pumpkin in AUTUMN
+    world.beds[20].coinTag = '+30';          // frostmelon in WINTER
     world.beds[14].pest = true;
     world.beds[14].bigPest = true;
     // crop-name pills on unripe beds (top-right corner clear)
-    world.beds[2].nameTag = 'TOMATO';
+    world.beds[3].nameTag = 'TOMATO';
     world.beds[6].nameTag = 'BERRY';
     world.beds[19].nameTag = 'PUMPKIN';
     world.beds[23].nameTag = 'FROSTMELON';
