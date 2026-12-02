@@ -97,6 +97,30 @@ export function drawCalendar(ctx, world) {
     ctx.globalAlpha = 1;
     if (d === s.dayFrom) txt(ctx, s.short, x + cw / 2, CAL_Y + 10, 9, '#26303a', 'center', 800);
     txt(ctx, String(d), x + cw / 2, CAL_Y + 24, 13, today ? '#ffffff' : '#26303a', 'center', 800);
+    // special-day markers in the cell's top-right corner, clear of the
+    // centred season tag and the day number: a gold star on day 28
+    // (FESTIVAL day) and a small white diamond on each season's first
+    // day after spring (8 SUMMER, 15 AUTUMN, 22 WINTER, from dayFrom)
+    if (d === 28) {
+      const sx = x + cw - 8, sy = CAL_Y + 10;
+      ctx.fillStyle = '#ffd94d';
+      ctx.strokeStyle = 'rgba(38,48,58,0.6)'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      for (let p = 0; p < 10; p++) {
+        const r = p % 2 === 0 ? 4.4 : 1.9;
+        const a = -Math.PI / 2 + p * Math.PI / 5;
+        const vx = sx + Math.cos(a) * r, vy = sy + Math.sin(a) * r;
+        if (p === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (d === s.dayFrom && d > 1) {
+      const sx = x + cw - 8, sy = CAL_Y + 10;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.strokeStyle = 'rgba(38,48,58,0.55)'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 3.2); ctx.lineTo(sx + 3.2, sy); ctx.lineTo(sx, sy + 3.2); ctx.lineTo(sx - 3.2, sy);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
     if (today) {
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
       rr(ctx, x + 1, CAL_Y + 3, cw - 2, CAL_H - 6, 4); ctx.stroke();
@@ -600,6 +624,24 @@ export function drawQuiltBackdrop(ctx, world) {
 // beds are drawn over it, so it can never touch a bed, badge or label.
 function drawQuadrantTexture(ctx, s, qx, qy) {
   const qw = GRID_W / 2, qh = GRID_H / 2;
+  // faint patchwork stitch grid along the cell boundaries: dashed
+  // lines in the lawn gaps between bed frames, so the quadrant ground
+  // reads as stitched quilt cloth. Very low alpha on purpose — texture,
+  // not noise; the beds are drawn over almost all of it anyway.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(38,48,58,0.10)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  for (let k = 1; k < COLS / 2; k++) {
+    const lx = qx + k * CELL_W;
+    ctx.moveTo(lx, qy + 3); ctx.lineTo(lx, qy + qh - 3);
+  }
+  const ly = qy + CELL_H;
+  ctx.moveTo(qx + 3, ly); ctx.lineTo(qx + qw - 3, ly);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
   for (let i = 0; i < 46; i++) {
     const seedA = i * 97.7 + qx * 0.37 + qy * 1.13;
     const px = qx + 8 + ((seedA * 13.7) % (qw - 16));
@@ -996,10 +1038,13 @@ export function drawBeds(ctx, world) {
       rr(ctx, x + 4, y + 22, CELL_W - 8, CELL_H - 30, 10); ctx.stroke();
     }
   });
-  // FINAL PASS — stage badges and ribbons are stamped only after every
-  // bed, plant, pest and pour has been drawn, so a ripe crop's fruit
-  // (its own or a neighbour's) can never cover a READY! badge, and a
-  // stage ribbon always sits on top of the bed it labels.
+}
+
+// Stage badges and ribbons, stamped as their own pass: drawGame calls
+// this AFTER the weather particles, so badges are the topmost bed
+// element in every frame — no fruit, pest, pour or drifting petal /
+// spark / leaf / snowflake can ever cover a READY! badge or a ribbon.
+export function drawBedBadges(ctx, world) {
   world.beds.forEach((bed) => {
     if (!bed.crop) return;
     const [x, y] = cellXY(bed.col, bed.row);
@@ -1342,6 +1387,19 @@ function drawScarecrow(ctx, x, y) {
 
 // ---------------- right panel: basket, orders, log, tool in hand ----------------
 
+// Season grade thresholds — the same fixed steps the festival
+// medallion uses: S from 2000, A from 1500, B from 1000, C from 500.
+const GRADE_STEPS = [['S', 2000], ['A', 1500], ['B', 1000], ['C', 500], ['D', 0]];
+export function seasonGrade(score) {
+  for (let i = 0; i < GRADE_STEPS.length; i++) {
+    if (score >= GRADE_STEPS[i][1]) {
+      const next = i > 0 ? GRADE_STEPS[i - 1] : null;
+      return { grade: GRADE_STEPS[i][0], nextGrade: next ? next[0] : null, nextAt: next ? next[1] : null };
+    }
+  }
+  return { grade: 'D', nextGrade: 'C', nextAt: 500 };
+}
+
 export function drawRightPanel(ctx, world) {
   ctx.fillStyle = '#f4ecd9';
   ctx.fillRect(RIGHT_X, BODY_Y, RIGHT_W, VIEW_H - BODY_Y);
@@ -1351,7 +1409,7 @@ export function drawRightPanel(ctx, world) {
 
   // Cursor-stack layout: each section draws at cursorY and advances it by
   // its own height + GAP, so no section can ever overlap the previous one.
-  const GAP = 8;
+  const GAP = 6;
   let cursorY = BODY_Y;
 
   // HARVEST BASKET — heading on its own line, then 4 rows at 21px pitch
@@ -1401,7 +1459,7 @@ export function drawRightPanel(ctx, world) {
   world.log.slice(0, 3).forEach((line, i) => {
     txt(ctx, '· ' + line, px, cursorY + 26 + i * 13, 12, i === 0 ? '#4c3a26' : '#8a7452', 'left', 400);
   });
-  cursorY += 57 + GAP;
+  cursorY += 55 + GAP;
 
   // MARKET — heading on its own line, then one row per crop at 15px pitch;
   // every crop's real sell price plus its home-quadrant price at the game's
@@ -1421,7 +1479,7 @@ export function drawRightPanel(ctx, world) {
     txt(ctx, price, px + 21 + nw, y, 11, '#6b5636', 'left', 400);
     txt(ctx, '· ★' + season.name.slice(0, 3).toUpperCase(), px + 24 + nw + pw, y, 11, season.accent, 'left', 800);
   });
-  cursorY += 78 + GAP;
+  cursorY += 76 + GAP;
 
   // GARDEN STATS — heading on its own line, then 2x2 tiles computed live
   // from the beds array
@@ -1440,7 +1498,17 @@ export function drawRightPanel(ctx, world) {
     txt(ctx, label, tx + 8, ty + 10, 10, '#8a7452', 'left', 800);
     txt(ctx, value, tx + 138, ty + 10, 13, '#22402a', 'right', 800);
   });
-  cursorY += 60 + GAP;
+  // GRADE TRACK — one thin line under the tiles: the live score against
+  // the festival grade thresholds, so the goal is visible all season
+  // (at the top step it simply names the grade already secured). The
+  // space is funded by the stack's tightened gaps above; the panel
+  // still ends at y=716, above the 720 canvas edge.
+  const sg = seasonGrade(world.score);
+  txt(ctx, sg.nextAt === null
+    ? 'SCORE ' + world.score + ' · GRADE ' + sg.grade
+    : 'SCORE ' + world.score + ' · next ' + sg.nextGrade + ' at ' + sg.nextAt,
+    px, cursorY + 71, 10, '#6b5636', 'left', 800);
+  cursorY += 74 + GAP;
 
   // season effects card (replaces the old quilt tip, tip line kept):
   // the current season, how much of it is left, what follows it, and
@@ -1652,7 +1720,7 @@ export function drawFestival(ctx, world) {
   // SEASON GRADE medallion: a gold seal at the card's top-right, its
   // letter derived from the final score by fixed thresholds — placed
   // clear of the centred title, the subtitle and the stat rows
-  const grade = world.score >= 2000 ? 'S' : world.score >= 1500 ? 'A' : world.score >= 1000 ? 'B' : world.score >= 500 ? 'C' : 'D';
+  const grade = seasonGrade(world.score).grade;
   const gx = cx + 240, gy = 148;
   ctx.fillStyle = '#c96510';
   ctx.beginPath(); ctx.arc(gx, gy, 31, 0, Math.PI * 2); ctx.fill();
@@ -1692,6 +1760,7 @@ export function drawGame(ctx, world) {
   drawQuiltBackdrop(ctx, world);
   drawBeds(ctx, world);
   drawParticles(ctx, world);
+  drawBedBadges(ctx, world);
   drawSeasonBanners(ctx, world);
   drawGardener(ctx, world);
   drawLeftPanel(ctx, world);
