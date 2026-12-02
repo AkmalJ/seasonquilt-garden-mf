@@ -1039,7 +1039,7 @@ export function drawGardener(ctx, world) {
   for (let i = 0; i < 16; i++) ctx.fillRect(GRID_X + i * 48 + 8, PATH_Y + 30, 30, 5);
   drawPathProps(ctx);
   // scarecrow at the left end of the path
-  drawScarecrow(ctx, GRID_X + 30, 692);
+  drawScarecrow(ctx, GRID_X + 30, 717);
   // bee looping near the right end
   const bx = GRID_X + GRID_W - 44 + Math.sin(world.time * 1.3) * 16;
   const by = gy + 12 + Math.cos(world.time * 2.1) * 6;
@@ -1049,47 +1049,86 @@ export function drawGardener(ctx, world) {
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.beginPath(); ctx.ellipse(bx - 1, by - 8, 5, 3, -0.5, 0, Math.PI * 2); ctx.fill();
 
-  // the gardener, watering can always in hand (scaled so head AND boots
-  // both land inside the 56px path strip — nothing touches the frame edge)
+  // the gardener at full cast size, watering can always in hand: boots
+  // on the path at y=716, hat crown at 658 — two px clear of the beds'
+  // bottom edge (656), so the bigger figure never touches a bed, a
+  // moisture pill or a badge. Drawn unscaled so the face, the straw
+  // hat and the can all read at frame scale.
   ctx.save();
-  ctx.translate(gx, gy);
-  ctx.scale(0.66, 0.66);
+  ctx.translate(gx, 716);
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.beginPath(); ctx.ellipse(0, 46, 24, 5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#5d4037'; ctx.fillRect(-13, 36, 9, 10); ctx.fillRect(5, 36, 9, 10); // boots
-  ctx.fillStyle = '#6d4a38'; ctx.fillRect(5, 36, 9, 3); ctx.fillRect(-13, 36, 9, 3);    // boot tops catch light
-  ctx.fillStyle = '#3f6fb5'; ctx.fillRect(-12, 8, 24, 30);                          // overalls
-  ctx.fillStyle = '#35609c'; ctx.fillRect(2, 8, 10, 30);                            // overalls shade side
-  ctx.fillStyle = '#7ea8d8'; ctx.fillRect(-12, 8, 3.4, 30);                         // overalls light edge
-  ctx.fillStyle = '#35609c'; ctx.fillRect(-5, 20, 10, 9);                          // chest pocket
-  ctx.strokeStyle = '#7ea8d8'; ctx.lineWidth = 1; ctx.strokeRect(-5, 20, 10, 9);
-  ctx.fillStyle = '#ffd94d';                                                        // brass buttons
-  ctx.beginPath(); ctx.arc(-6, 10.5, 1.3, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(6, 10.5, 1.3, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#58b368'; ctx.fillRect(-17, -12, 34, 22);                        // shirt
-  ctx.fillStyle = '#4da75e'; ctx.fillRect(3, -12, 14, 22);                          // shirt shade side
-  ctx.fillStyle = '#79cc8a'; ctx.fillRect(-17, -12, 6, 22);                         // shirt light side
-  ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(0, -24, 11, 0, Math.PI * 2); ctx.fill(); // head
-  ctx.fillStyle = 'rgba(190,120,60,0.35)';                                          // face shade side
-  ctx.beginPath(); ctx.arc(3.4, -24, 9.4, -0.9, 0.9); ctx.lineTo(3.4, -24); ctx.fill();
-  ctx.fillStyle = 'rgba(240,130,110,0.5)';                                          // rosy cheeks
-  ctx.beginPath(); ctx.arc(-6.8, -21.5, 1.7, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(7, -21.5, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(3, -1, 27, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  // boots: shaft, lighter top band, dark sole
+  ctx.fillStyle = '#5d4037'; ctx.fillRect(-14, -10, 11, 9); ctx.fillRect(4, -10, 11, 9);
+  ctx.fillStyle = '#6d4a38'; ctx.fillRect(-14, -10, 11, 3); ctx.fillRect(4, -10, 11, 3);
+  ctx.fillStyle = '#3e2723'; ctx.fillRect(-14, -2, 11, 2); ctx.fillRect(4, -2, 11, 2);
+  // overalls legs: shade side, light edge, cuffs, a stitched leg pocket
+  ctx.fillStyle = '#3f6fb5'; ctx.fillRect(-13, -24, 27, 15);
+  ctx.fillStyle = '#35609c'; ctx.fillRect(3, -24, 11, 15);
+  ctx.fillStyle = '#7ea8d8'; ctx.fillRect(-13, -24, 3, 15);
+  ctx.fillStyle = '#35609c'; ctx.fillRect(-13, -13, 11, 3); ctx.fillRect(4, -13, 11, 3);
+  ctx.fillStyle = '#35609c'; ctx.fillRect(5, -22, 7, 6);
+  ctx.strokeStyle = '#7ea8d8'; ctx.lineWidth = 0.8; ctx.strokeRect(5, -22, 7, 6);
+  // neck + arms (left hangs, right reaches to the can handle)
+  ctx.fillStyle = '#e0aa6e'; ctx.fillRect(-3, -37, 6, 5);
+  ctx.fillStyle = '#58b368'; ctx.fillRect(-19, -37, 6, 16);
+  ctx.fillStyle = '#4da75e'; ctx.fillRect(-19, -37, 2, 16);
+  ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(-16, -19, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(13, -34); ctx.rotate(0.62);
+  ctx.fillStyle = '#58b368'; ctx.fillRect(0, -3, 14, 6.5);
+  ctx.fillStyle = '#79cc8a'; ctx.fillRect(0, -3, 14, 2);
+  ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(15.5, 0.5, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // shirt torso with light + shade sides
+  ctx.fillStyle = '#58b368'; ctx.fillRect(-15, -38, 30, 15);
+  ctx.fillStyle = '#4da75e'; ctx.fillRect(4, -38, 11, 15);
+  ctx.fillStyle = '#79cc8a'; ctx.fillRect(-15, -38, 5, 15);
+  // overalls bib + straps over the shirt, brass buttons, and the same
+  // dark-wood name plaque Sam wears, pinned to the bib
+  ctx.fillStyle = '#3f6fb5'; ctx.fillRect(-10, -38, 20, 15);
+  ctx.fillStyle = '#35609c'; ctx.fillRect(4, -38, 6, 15);
+  ctx.fillStyle = '#3f6fb5'; ctx.fillRect(-10, -42, 4.5, 5); ctx.fillRect(5.5, -42, 4.5, 5);
+  ctx.fillStyle = '#ffd94d';
+  ctx.beginPath(); ctx.arc(-7.8, -37, 1.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(7.8, -37, 1.4, 0, Math.PI * 2); ctx.fill();
+  box(ctx, -10, -33, 20, 10, 3, '#5a4632', '#3d2d1e');
+  txt(ctx, 'PAT', 0, -28, 8, '#fffaf0', 'center', 800);
+  // head, then the straw hat over its crown, then the face features
+  // below the brim line: ears, shaded cheek side, brows, eyes, nose,
+  // smile, rosy cheeks
+  ctx.fillStyle = '#e0aa6e';
+  ctx.beginPath(); ctx.arc(-9.5, -43, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(9.5, -43, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(0, -43, 9.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(190,120,60,0.35)';
+  ctx.beginPath(); ctx.arc(3, -43, 8.2, -0.9, 0.9); ctx.lineTo(3, -43); ctx.fill();
+  // straw hat: crown with a red band and a wide brim over a shade brim
+  ctx.fillStyle = '#d9a92f';
+  ctx.beginPath(); ctx.ellipse(0, -50.2, 22, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2c14e'; ctx.fillRect(-8.5, -58, 17, 8);
+  ctx.fillStyle = 'rgba(217,169,47,0.8)'; ctx.fillRect(-8.5, -58, 17, 2.2);
+  ctx.fillStyle = '#c0392b'; ctx.fillRect(-8.5, -52.4, 17, 3);
+  ctx.fillStyle = '#f2c14e';
+  ctx.beginPath(); ctx.ellipse(0, -51.4, 22, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(240,130,110,0.5)';
+  ctx.beginPath(); ctx.arc(-6.2, -40.3, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(6.4, -40.3, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-5.2, -46.1); ctx.lineTo(-1.8, -46.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2, -46.7); ctx.lineTo(5.4, -46.1); ctx.stroke();
   ctx.fillStyle = '#26303a';
-  ctx.beginPath(); ctx.arc(-3.4, -25, 1.3, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(3.6, -25, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-3.5, -44, 1.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(3.7, -44, 1.4, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c98a54'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(0.4, -43.4); ctx.lineTo(1.4, -41.6); ctx.stroke();
   ctx.strokeStyle = '#26303a'; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.arc(0.2, -21.4, 3.4, 0.3, Math.PI - 0.5); ctx.stroke();
-  ctx.fillStyle = '#f2c14e';                                                            // straw hat
-  ctx.beginPath(); ctx.ellipse(0, -31, 17, 4.6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(-8, -39, 16, 8);
-  ctx.fillStyle = '#c0392b'; ctx.fillRect(-8, -33.4, 16, 3);                        // hat band
-  ctx.fillStyle = 'rgba(217,169,47,0.8)'; ctx.fillRect(-8, -39, 16, 2.2);           // crown light
-  ctx.fillStyle = '#f2c185'; ctx.fillRect(12, -8, 6, 16);                           // arm to the can
+  ctx.beginPath(); ctx.arc(0.2, -40.4, 3.4, 0.35, Math.PI - 0.55); ctx.stroke();
+  // the can, gripped by its handle in the reaching hand
   const tilt = world.tool === 'water' ? 0.35 : 0;
   ctx.save();
-  ctx.translate(26, 4); ctx.rotate(tilt);
-  drawCanShape(ctx, 0, 0, 1.35);
+  ctx.translate(33, -24); ctx.rotate(tilt);
+  drawCanShape(ctx, 0, 0, 1.05);
   ctx.restore();
   ctx.restore();
   // name tag pinned to the top-left of the path strip, clear of the gardener
@@ -1098,40 +1137,81 @@ export function drawGardener(ctx, world) {
 }
 
 function drawScarecrow(ctx, x, y) {
-  // Sam the scarecrow, drawn at full strip height (hat crown 666 -> post base
-  // 716, inside the 664-720 path strip) with thick strokes and a rust-red
-  // shirt so the figure reads at thumbnail scale, not as a pale signpost.
+  // Sam the scarecrow at full cast size (hat crown 660 -> post base 717,
+  // inside the 664-720 path strip): patched rust-red shirt with stitched
+  // patches, a burlap face with button eyes and a stitched smile, straw
+  // bursting from collar, cuffs and hem, and the same dark-wood name
+  // plaque Pat wears on his bib.
   ctx.save(); ctx.translate(x, y);
   ctx.lineCap = 'round';
-  // post + outstretched arm bar
+  // ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.beginPath(); ctx.ellipse(0, -1, 24, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+  // post + outstretched arm bar, with a grain line down the post
   ctx.strokeStyle = '#7a5636'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, 24); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-21, -3); ctx.lineTo(21, -3); ctx.stroke();
-  // straw hands poking past the sleeves
-  ctx.strokeStyle = '#e8c766'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(-21, -3); ctx.lineTo(-26, 0); ctx.moveTo(21, -3); ctx.lineTo(26, 0); ctx.stroke();
-  // shirt body with a darker belt stripe and straw at the hem
-  ctx.fillStyle = '#c65b39'; ctx.fillRect(-13, -7, 26, 20);
-  ctx.fillStyle = '#a34a2e'; ctx.fillRect(2, -7, 11, 20);      // shade side
-  ctx.fillStyle = '#e0784f'; ctx.fillRect(-13, -7, 5, 20);     // light side
-  ctx.fillStyle = '#a34a2e'; ctx.fillRect(-13, 1, 26, 3.5);
+  ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(0, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-25, -38); ctx.lineTo(25, -38); ctx.stroke();
+  ctx.strokeStyle = '#5f4128'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(1.4, -30); ctx.lineTo(1.4, -6); ctx.stroke();
+  // straw hands fanning past the bar ends
+  ctx.strokeStyle = '#e8c766'; ctx.lineWidth = 2.6;
+  for (const s of [-1, 1]) for (const dy of [-3, 0, 3]) {
+    ctx.beginPath(); ctx.moveTo(s * 25, -38); ctx.lineTo(s * 30, -38 + dy); ctx.stroke();
+  }
+  // shirt body: light + shade sides, belt stripe, two stitched patches
+  ctx.fillStyle = '#c65b39'; ctx.fillRect(-14, -40, 28, 26);
+  ctx.fillStyle = '#a34a2e'; ctx.fillRect(3, -40, 11, 26);
+  ctx.fillStyle = '#e0784f'; ctx.fillRect(-14, -40, 5, 26);
+  ctx.fillStyle = '#a34a2e'; ctx.fillRect(-14, -24, 28, 3.5);
+  ctx.fillStyle = '#7a9a3d'; ctx.fillRect(-12.5, -38.5, 7, 6);
+  ctx.fillStyle = '#3f6fb5'; ctx.fillRect(5.5, -20.5, 7, 5);
+  ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+  ctx.strokeRect(-11.5, -37.5, 5, 4);
+  ctx.strokeRect(6.5, -19.5, 5, 3);
+  ctx.setLineDash([]);
+  // SAM name plaque on the chest — same treatment as Pat's
+  box(ctx, -11, -32, 22, 10, 3, '#5a4632', '#3d2d1e');
+  txt(ctx, 'SAM', 0, -27, 8, '#fffaf0', 'center', 800);
+  // straw spilling from the hem
   ctx.strokeStyle = '#e8c766'; ctx.lineWidth = 2.4;
-  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 5, 13); ctx.lineTo(i * 5 - 2, 18); ctx.stroke(); }
-  // head + face
-  ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(0, -13.5, 7.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#26303a';
-  ctx.beginPath(); ctx.arc(-2.8, -14.5, 1.2, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(2.8, -14.5, 1.2, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#26303a'; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.arc(0, -11.5, 3.2, 0.25, Math.PI - 0.25); ctx.stroke();
-  // straw hat — crown + wide brim
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 5, -14); ctx.lineTo(i * 5 - 2, -9); ctx.stroke(); }
+  // straw collar tufts around the neck
+  ctx.lineWidth = 2.2;
+  for (const [x1, x2] of [[-5, -9], [-2, -4], [2, 4], [5, 9]]) {
+    ctx.beginPath(); ctx.moveTo(x1, -39); ctx.lineTo(x2, -43); ctx.stroke();
+  }
+  // burlap head, then the straw hat over its crown, then the face
+  // below the brim line: button eyes with glints, triangle nose, and
+  // a smile sewn from three little crosses
+  ctx.fillStyle = '#eec98f'; ctx.beginPath(); ctx.arc(0, -46, 8.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(160,110,50,0.35)';
+  ctx.beginPath(); ctx.arc(2.6, -46, 7.3, -0.9, 0.9); ctx.lineTo(2.6, -46); ctx.fill();
+  // straw hat — crown with a shirt-red band over a wide brim
+  ctx.fillStyle = '#d9a92f';
+  ctx.beginPath(); ctx.ellipse(0, -50.6, 19, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2c14e'; ctx.fillRect(-8, -58, 16, 7);
+  ctx.fillStyle = 'rgba(217,169,47,0.8)'; ctx.fillRect(-8, -58, 16, 2);
+  ctx.fillStyle = '#c65b39'; ctx.fillRect(-8, -52.6, 16, 2.6);
   ctx.fillStyle = '#f2c14e';
-  ctx.fillRect(-7, -26, 14, 5);
-  ctx.beginPath(); ctx.ellipse(0, -21, 15, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#d9a92f'; ctx.fillRect(-7, -22.5, 14, 2.4);
-  // SAM name plaque on the chest
-  box(ctx, -12, 3, 24, 10, 3, '#5a4632', '#3d2d1e');
-  txt(ctx, 'SAM', 0, 8, 8, '#fffaf0', 'center', 800);
+  ctx.beginPath(); ctx.ellipse(0, -51.8, 19, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#26303a';
+  ctx.beginPath(); ctx.arc(-3, -47.2, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(3, -47.2, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fffaf0';
+  ctx.beginPath(); ctx.arc(-3.5, -47.7, 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(2.5, -47.7, 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c96510';
+  ctx.beginPath(); ctx.moveTo(0, -45.9); ctx.lineTo(-1.8, -43.3); ctx.lineTo(1.8, -43.3); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#26303a'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.arc(0, -42.9, 3.6, 0.3, Math.PI - 0.3); ctx.stroke();
+  ctx.lineWidth = 1.2;
+  for (const sx of [-3.2, 0, 3.2]) {
+    const sy = -41.1 + Math.abs(sx) * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(sx - 1.1, sy - 1.1); ctx.lineTo(sx + 1.1, sy + 1.1);
+    ctx.moveTo(sx + 1.1, sy - 1.1); ctx.lineTo(sx - 1.1, sy + 1.1);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
