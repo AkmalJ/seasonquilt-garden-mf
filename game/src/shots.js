@@ -37,6 +37,10 @@ function fillBeds(world, table) {
     bed.moisture = moisture;
     bed.growth = 0;
     bed.pest = false;
+    bed.pour = false;
+    bed.bigPest = false;
+    bed.tag = null;
+    bed.coinTag = null;
   });
 }
 
@@ -67,9 +71,15 @@ export function applyShot(world, shot) {
     fillBeds(world, MID_GAME);
     setSeeds(world, [4, 5, 3, 4]);
     setBasket(world, [2, 1, 0, 1]);
-    world.beds[10].splash = 0.8;             // the bed being watered right now
+    world.beds[10].pour = true;              // frozen watering pour on this bed
     world.gardenerBed = 10;
-    world.beds[21].pest = true;              // one pest to shoo
+    world.beds[21].pest = true;              // one pest to shoo…
+    world.beds[21].bigPest = true;           // …drawn big, with a PEST! tag
+    // stage ribbons: one labelled bed per growth stage
+    world.beds[3].tag = 'SEED';
+    world.beds[2].tag = 'SPROUT';
+    world.beds[16].tag = 'GROWING';
+    world.beds[4].tag = 'RIPE';
     world.log = ['Watered the Berry bed', 'Tomato ripened in SPRING', 'Day 9 dawns', 'A pest is near the melons!'];
     checkOrders(world);
     return;
@@ -93,6 +103,14 @@ export function applyShot(world, shot) {
     world.orders[2].done = true;             // ready to deliver
     world.gardenerBed = 29;
     world.beds[26].pop = 0.35;
+    world.beds[26].coinTag = '+24';          // harvest coin tag over this bed
+    // variety among the ripe beds: a few young beds and one pest
+    world.beds[6].stage = 1;                 // berry sprout
+    world.beds[19].stage = 1;                // pumpkin sprout
+    world.beds[24].stage = 0;                // pumpkin seed
+    world.beds[23].stage = 0;                // frostmelon seed
+    world.beds[14].pest = true;
+    world.beds[14].bigPest = true;
     world.log = ['Order delivered: 4 Berry +55', 'Pumpkin order ready!', 'Harvested Frostmelon +30', 'Day 21 dawns'];
     return;
   }

@@ -14,6 +14,10 @@ export function makeBed(col, row) {
     pest: false,
     splash: 0,         // watering animation timer
     pop: 0,            // harvest / plant pop animation timer
+    pour: false,       // staged frozen watering pour (screenshot scenes)
+    bigPest: false,    // staged oversized pest with a PEST! tag
+    tag: null,         // staged stage ribbon label, e.g. 'SEED'
+    coinTag: null,     // staged harvest coin tag, e.g. '+24'
   };
 }
 

@@ -53,13 +53,14 @@ export function drawHud(ctx, world) {
     txt(ctx, label, x + 10, 24, 10, '#9fc4a8', 'left', 700);
     txt(ctx, value, x + 10, 41, 16, color || '#ffffff');
   };
-  // coin chip with a drawn coin
-  box(ctx, 196, 12, 128, 38, 8, '#2e5537', '#3f7350');
-  ctx.fillStyle = '#ffd94d'; ctx.beginPath(); ctx.arc(216, 31, 10, 0, Math.PI * 2); ctx.fill();
+  // coin chip with a drawn coin (starts at x=214 so the subtitle at x=92
+  // ends well clear of it — the full "One Garden · 4 Seasons" stays visible)
+  box(ctx, 214, 12, 110, 38, 8, '#2e5537', '#3f7350');
+  ctx.fillStyle = '#ffd94d'; ctx.beginPath(); ctx.arc(230, 31, 10, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#d9a514'; ctx.font = f(12); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('c', 216, 32);
-  txt(ctx, 'COINS', 232, 24, 10, '#9fc4a8');
-  txt(ctx, String(world.coins), 232, 41, 16, '#ffd94d');
+  ctx.fillText('c', 230, 32);
+  txt(ctx, 'COINS', 246, 24, 10, '#9fc4a8');
+  txt(ctx, String(world.coins), 246, 41, 16, '#ffd94d');
   // water tank chip with a level bar
   box(ctx, 334, 12, 150, 38, 8, '#2e5537', '#3f7350');
   txt(ctx, 'WATER TANK', 344, 24, 10, '#9fc4a8');
@@ -357,9 +358,10 @@ export function drawPlant(ctx, bed, cx, cy) {
   }
 }
 
-function drawPest(ctx, x, y, t) {
+function drawPest(ctx, x, y, t, scale) {
   const wig = Math.sin(t * 9 + x) * 1.6;
   ctx.save(); ctx.translate(x + wig, y);
+  if (scale) ctx.scale(scale, scale);
   ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 2;
   for (const s of [-1, 1]) for (const dy of [-4, 0, 4]) {
     ctx.beginPath(); ctx.moveTo(s * 6, dy); ctx.lineTo(s * 11, dy + 3); ctx.stroke();
@@ -373,6 +375,39 @@ function drawPest(ctx, x, y, t) {
   ctx.fillStyle = '#ff8a80';
   ctx.beginPath(); ctx.arc(-4, -2, 1.8, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+}
+
+// A frozen watering pour staged on one bed: a tilted can at the bed's
+// top-left, a fat arc of droplets falling to the soil, splash rings on
+// the soil and a "+55 MOISTURE" pill along the bed's bottom. Drawn every
+// frame while bed.pour is set, so a still screenshot always shows it.
+function drawPour(ctx, x, y) {
+  const cxp = x + CELL_W / 2;
+  // splash rings on the soil where the water lands
+  ctx.strokeStyle = 'rgba(140,210,255,0.95)';
+  for (const [rx, lw] of [[13, 3], [22, 2.4], [31, 1.8]]) {
+    ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.ellipse(cxp + 6, y + 88, rx, rx * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // droplet arc: quadratic curve from the can's spout tip to the soil
+  const sx = x + 47, sy = y + 47, ex = cxp + 6, ey = y + 86;
+  const mx = (sx + ex) / 2 + 4, my = Math.min(sy, ey) - 16;
+  ctx.fillStyle = '#4db2ff';
+  for (let d = 0; d < 15; d++) {
+    const t = d / 14;
+    const px = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * mx + t * t * ex;
+    const py = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * my + t * t * ey;
+    ctx.beginPath(); ctx.arc(px, py, 3.1 - t * 0.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8fd0ff';
+  }
+  // the can itself, tilted nose-down over the bed
+  ctx.save();
+  ctx.translate(x + 24, y + 46); ctx.rotate(-0.32);
+  drawCanShape(ctx, 0, 0, 1.55);
+  ctx.restore();
+  // moisture tag pill along the bottom, above the moisture bar
+  box(ctx, x + 3, y + CELL_H - 48, 88, 15, 7, '#1d5f9e', '#bfe3ff');
+  txt(ctx, '+55 MOISTURE', x + CELL_W / 2, y + CELL_H - 40.5, 9.5, '#ffffff', 'center', 800);
 }
 
 export function drawBeds(ctx, world) {
@@ -416,7 +451,31 @@ export function drawBeds(ctx, world) {
     if (bed.crop && thrivesIn(cropById(bed.crop), season.id)) {
       txt(ctx, '★ home', x + 27, y + CELL_H - 27, 10, '#ffe082', 'center', 800);
     }
-    if (bed.pest) drawPest(ctx, x + CELL_W - 20, y + CELL_H - 34, world.time);
+    if (bed.pest && bed.bigPest) {
+      // staged pest: oversized bug on the plant + a red PEST! tag in the
+      // bed's top-right corner, clear of the READY badge (top-left)
+      drawPest(ctx, x + CELL_W / 2 + 17, y + 58, world.time, 2.3);
+      // on a ripe bed the READY badge owns the top strip, so the PEST!
+      // tag drops to the bottom-right, above the moisture bar instead
+      const pestTagY = bed.stage === 3 ? y + CELL_H - 48 : y + 30;
+      box(ctx, x + CELL_W - 62, pestTagY, 54, 16, 8, '#d63a2f', '#ffffff');
+      txt(ctx, 'PEST!', x + CELL_W - 35, pestTagY + 8, 10, '#ffffff', 'center', 800);
+    } else if (bed.pest) drawPest(ctx, x + CELL_W - 20, y + CELL_H - 34, world.time);
+    // staged frozen watering pour: can, droplet arc, splash rings, tag
+    if (bed.pour) drawPour(ctx, x, y);
+    // staged stage ribbon, pill at the bed's bottom centre above the
+    // moisture bar, clear of the plant, the home text and READY badges
+    if (bed.tag) {
+      box(ctx, x + CELL_W / 2 - 30, y + CELL_H - 48, 60, 14, 7, '#22402a', '#ffd94d');
+      txt(ctx, bed.tag, x + CELL_W / 2, y + CELL_H - 41, 9, '#ffffff', 'center', 800);
+    }
+    // staged harvest coin tag, gold pill on the bed's right side below
+    // the READY badge (top-left) and clear of the plant's top fruit
+    if (bed.coinTag) {
+      box(ctx, x + CELL_W - 50, y + 60, 44, 17, 8, '#ffd94d', '#ffffff');
+      ctx.fillStyle = '#d9a514'; ctx.beginPath(); ctx.arc(x + CELL_W - 41, y + 68.5, 5, 0, Math.PI * 2); ctx.fill();
+      txt(ctx, bed.coinTag, x + CELL_W - 24, y + 68.5, 11, '#6b4e00', 'center', 800);
+    }
     // watering splash: droplets + rings while the splash timer runs
     if (bed.splash > 0) {
       const cxp = x + CELL_W / 2, cyp = y + 44;
@@ -447,7 +506,7 @@ export function drawParticles(ctx, world) {
     const qw = GRID_W / 2, qh = GRID_H / 2;
     ctx.save();
     ctx.beginPath(); ctx.rect(qx, qy, qw, qh); ctx.clip();
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 21; i++) {
       const seedA = i * 67.3 + q * 131.7;
       const px = qx + ((seedA * 7.1) % qw);
       const fall = (world.time * (14 + (i % 4) * 5) + seedA * 3) % (qh + 24) - 12;
@@ -488,7 +547,7 @@ export function drawParticles(ctx, world) {
 export function drawGardener(ctx, world) {
   const bed = world.beds[world.gardenerBed];
   const gx = GRID_X + bed.col * CELL_W + CELL_W / 2;
-  const gy = PATH_Y + 19;
+  const gy = PATH_Y + 20;
   // path
   ctx.fillStyle = '#d9c49a';
   ctx.fillRect(GRID_X, PATH_Y, GRID_W, VIEW_H - PATH_Y);
@@ -505,10 +564,11 @@ export function drawGardener(ctx, world) {
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.beginPath(); ctx.ellipse(bx - 1, by - 8, 5, 3, -0.5, 0, Math.PI * 2); ctx.fill();
 
-  // the gardener, watering can always in hand (scaled to fit the path strip)
+  // the gardener, watering can always in hand (scaled so head AND boots
+  // both land inside the 56px path strip — nothing touches the frame edge)
   ctx.save();
   ctx.translate(gx, gy);
-  ctx.scale(0.8, 0.8);
+  ctx.scale(0.66, 0.66);
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.beginPath(); ctx.ellipse(0, 46, 24, 5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#5d4037'; ctx.fillRect(-13, 36, 9, 10); ctx.fillRect(5, 36, 9, 10); // boots
@@ -532,6 +592,7 @@ export function drawGardener(ctx, world) {
 
 function drawScarecrow(ctx, x, y) {
   ctx.save(); ctx.translate(x, y);
+  ctx.scale(0.82, 0.82); // whole scarecrow — hat to post base — inside the strip
   ctx.strokeStyle = '#8a6844'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 26); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-16, -8); ctx.lineTo(16, -8); ctx.stroke();
@@ -627,10 +688,12 @@ function drawToast(ctx, world) {
 }
 
 export function drawTitle(ctx, world) {
-  ctx.fillStyle = 'rgba(24,36,26,0.55)';
+  // lighter dim + a smaller card than v1, so the four-season quilt garden
+  // stays clearly visible around the card — the cover sells the garden
+  ctx.fillStyle = 'rgba(24,36,26,0.34)';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const cx = VIEW_W / 2;
-  box(ctx, cx - 330, 128, 660, 430, 18, 'rgba(244,236,217,0.97)', '#22402a');
+  box(ctx, cx - 300, 132, 600, 404, 18, 'rgba(244,236,217,0.94)', '#22402a');
   const letters = 'SEASONQUILT';
   ctx.font = f(58, 800);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -638,10 +701,10 @@ export function drawTitle(ctx, world) {
   for (let i = 0; i < letters.length; i++) {
     ctx.fillStyle = SEASONS[i % 4].accent;
     ctx.textAlign = 'left';
-    ctx.fillText(letters[i], lx, 178);
+    ctx.fillText(letters[i], lx, 182);
     lx += ctx.measureText(letters[i]).width;
   }
-  txt(ctx, 'One Garden · Four Seasons at Once', cx, 224, 21, '#22402a', 'center');
+  txt(ctx, 'One Garden · Four Seasons at Once', cx, 226, 21, '#22402a', 'center');
   txt(ctx, 'Your quilt is split into SPRING · SUMMER · AUTUMN · WINTER', cx, 258, 14, '#6b5636', 'center', 400);
   txt(ctx, 'quadrants — all growing side by side, all year.', cx, 278, 14, '#6b5636', 'center', 400);
   const rows = [
@@ -649,16 +712,16 @@ export function drawTitle(ctx, world) {
     'WATER with the can in hand · NEXT DAY grows watered crops',
     'HARVEST ripe crops, fill ORDERS, shoo pests, reach Day 28',
   ];
-  rows.forEach((line, i) => txt(ctx, line, cx, 316 + i * 24, 14, '#4c3a26', 'center', 400));
+  rows.forEach((line, i) => txt(ctx, line, cx, 310 + i * 24, 14, '#4c3a26', 'center', 400));
   SEASONS.forEach((s, i) => {
     const bx = cx - 264 + i * 136;
-    box(ctx, bx, 402, 124, 30, 8, s.accent, '#ffffff');
-    txt(ctx, s.name, bx + 62, 417, 13, '#26303a', 'center', 800);
+    box(ctx, bx, 388, 124, 30, 8, s.accent, '#ffffff');
+    txt(ctx, s.name, bx + 62, 403, 13, '#26303a', 'center', 800);
   });
   const pulse = 0.5 + 0.5 * Math.sin(world.time * 3);
-  box(ctx, cx - 130, 462, 260, 52, 12, '#f2a03d', '#ffffff');
-  txt(ctx, '▶  CLICK TO START', cx, 488, 20, '#40260a', 'center', 800);
-  txt(ctx, 'Mouse + keys 1-4 · N next day · P pause · M sound', cx, 540, 12, '#6b5636', 'center', 400);
+  box(ctx, cx - 130, 428, 260, 50, 12, '#f2a03d', '#ffffff');
+  txt(ctx, '▶  CLICK TO START', cx, 453, 20, '#40260a', 'center', 800);
+  txt(ctx, 'Mouse + keys 1-4 · N next day · P pause · M sound', cx, 500, 12, '#6b5636', 'center', 400);
   if (pulse > 0.9) txt(ctx, '', cx, 0, 1, '#000000', 'center', 400);
 }
 
