@@ -194,6 +194,9 @@ export function drawLeftPanel(ctx, world) {
     drawFruit(ctx, crop, 32, y + 22, 11);
     txt(ctx, crop.name, 50, y + 15, 14, '#4c3a26');
     txt(ctx, 'seeds x ' + world.seeds[crop.id], 50, y + 33, 12, world.seeds[crop.id] ? '#5a7a3a' : '#c0392b');
+    // grow time from the crop table, right-aligned on its own band
+    // between the name line and the season tag — no neighbour touches it
+    txt(ctx, 'GROW ' + crop.growDays + 'D', LEFT_W - 24, y + 30, 10, '#8a7452', 'right', 800);
     txt(ctx, crop.seedCost + 'c', 50, y + 48, 11, '#a08c62', 'left', 400);
     box(ctx, 108, y + 36, 62, 15, 7, season.accent);
     txt(ctx, season.name + ' +', 139, y + 44, 9, '#26303a', 'center', 800);
@@ -544,18 +547,19 @@ export function drawPlant(ctx, bed, cx, cy) {
   ctx.translate(cx, cy);
   ctx.scale(pop, pop);
   if (stage === 0) {
-    // soil mound with three shaded seed dots resting on it
+    // broad soil mound with three big pale seed dots resting on it —
+    // sized to read at thumbnail scale, never as an empty bed
     ctx.fillStyle = 'rgba(0,0,0,0.16)';
-    ctx.beginPath(); ctx.ellipse(0, 21, 17, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 22, 21, 4.6, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#a97e50';
-    ctx.beginPath(); ctx.ellipse(0, 17, 16, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 16.5, 21, 7.5, 0, Math.PI, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#8a6844';
-    ctx.beginPath(); ctx.ellipse(0, 17.5, 16, 3.4, 0, 0, Math.PI * 2); ctx.fill();
-    for (const dx of [-10, 0, 10]) {
-      ctx.fillStyle = '#c8a878';
-      ctx.beginPath(); ctx.ellipse(dx, 14.5, 4.4, 3.2, 0.3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e8d5a8';
-      ctx.beginPath(); ctx.ellipse(dx - 1.2, 13.4, 1.7, 1.1, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 17, 21, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+    for (const dx of [-12, 0, 12]) {
+      ctx.fillStyle = '#e2c184';
+      ctx.beginPath(); ctx.ellipse(dx, 13.2, 6.2, 4.4, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f7ead0';
+      ctx.beginPath(); ctx.ellipse(dx - 1.6, 11.8, 2.4, 1.5, 0.3, 0, Math.PI * 2); ctx.fill();
     }
     txt(ctx, 'seed', 0, 34, 9, '#e8dcc0', 'center', 400);
   } else if (stage === 1) {
@@ -615,11 +619,8 @@ export function drawPlant(ctx, bed, cx, cy) {
     sparkleStar(ctx, 17, -27, 5.5, '#fff6b0');
   }
   ctx.restore();
-  if (stage === 3) {
-    // badge in the bed's top-left corner, clear of the quadrant banner
-    box(ctx, cx - 38, cy - 47, 46, 14, 7, '#ffd94d', '#ffffff');
-    txt(ctx, 'READY!', cx - 15, cy - 40, 9, '#6b4e00', 'center', 800);
-  }
+  // NOTE: the READY! badge is NOT drawn here — drawBeds stamps every
+  // badge in a final pass after all plants, so no fruit can cover one.
 }
 
 function drawPest(ctx, x, y, t, scale) {
@@ -741,23 +742,32 @@ export function drawBeds(ctx, world) {
       box(ctx, x + 58, y + CELL_H - 19, 30, 12, 6, 'rgba(20,26,32,0.65)');
       txt(ctx, Math.round(bed.moisture) + '%', x + 73, y + CELL_H - 13, 10, '#bfe3ff', 'center', 800);
     }
-    // thirsty marker
-    if (bed.crop && bed.moisture < 30) {
-      ctx.fillStyle = '#4db2ff';
+    // thirsty marker: a plump droplet with a glint + alert mark, shown
+    // on any planted bed under 35% moisture
+    if (bed.crop && bed.moisture < 35) {
+      const dxp = x + CELL_W - 15, dyp = y + 30;
+      ctx.fillStyle = '#2f9be8';
       ctx.beginPath();
-      ctx.moveTo(x + CELL_W - 16, y + 32);
-      ctx.quadraticCurveTo(x + CELL_W - 8, y + 44, x + CELL_W - 16, y + 48);
-      ctx.quadraticCurveTo(x + CELL_W - 24, y + 44, x + CELL_W - 16, y + 32);
+      ctx.moveTo(dxp, dyp);
+      ctx.quadraticCurveTo(dxp + 6.5, dyp + 9, dxp + 5.2, dyp + 13.5);
+      ctx.quadraticCurveTo(dxp + 3.4, dyp + 18.5, dxp, dyp + 18.5);
+      ctx.quadraticCurveTo(dxp - 3.4, dyp + 18.5, dxp - 5.2, dyp + 13.5);
+      ctx.quadraticCurveTo(dxp - 6.5, dyp + 9, dxp, dyp);
       ctx.fill();
-      txt(ctx, '!', x + CELL_W - 16, y + 58, 13, '#ff7043', 'center', 800);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(dxp - 2, dyp + 12.5, 1.7, 0, Math.PI * 2); ctx.fill();
+      txt(ctx, '!', dxp, y + 60, 13, '#ff7043', 'center', 800);
     }
     if (bed.crop && thrivesIn(cropById(bed.crop), season.id)) {
       txt(ctx, '★ home', x + 27, y + CELL_H - 27, 10, '#ffe082', 'center', 800);
     }
     if (bed.pest && bed.bigPest) {
       // staged pest: oversized bug on the plant + a red PEST! tag in the
-      // bed's top-right corner, clear of the READY badge (top-left)
-      drawPest(ctx, x + CELL_W / 2 + 17, y + 58, world.time, 2.3);
+      // bed's top-right corner, clear of the READY badge (top-left).
+      // Sized and centred so even its legs stay inside the soil: at
+      // scale 2.0 around x+CELL_W/2+8 the widest leg tip lands at
+      // +78.6, inside the soil's right edge (+84).
+      drawPest(ctx, x + CELL_W / 2 + 8, y + 58, world.time, 2.0);
       // on a ripe bed the READY badge owns the top strip, so the PEST!
       // tag drops to the bottom-right, above the moisture bar instead
       const pestTagY = bed.stage === 3 ? y + CELL_H - 48 : y + 30;
@@ -766,12 +776,8 @@ export function drawBeds(ctx, world) {
     } else if (bed.pest) drawPest(ctx, x + CELL_W - 20, y + CELL_H - 34, world.time);
     // staged frozen watering pour: can, droplet arc, splash rings, tag
     if (bed.pour) drawPour(ctx, x, y);
-    // staged stage ribbon, pill at the bed's bottom centre above the
-    // moisture bar, clear of the plant, the home text and READY badges
-    if (bed.tag) {
-      box(ctx, x + CELL_W / 2 - 30, y + CELL_H - 48, 60, 14, 7, '#22402a', '#ffd94d');
-      txt(ctx, bed.tag, x + CELL_W / 2, y + CELL_H - 41, 9, '#ffffff', 'center', 800);
-    }
+    // (the staged stage ribbon is stamped in the final pass below,
+    // together with the READY badges, so nothing can draw over it)
     // staged crop-name tag: a small dark pill in the bed's top-right
     // corner (staged beds are picked unripe and pest-free, so the corner
     // is always clear of READY badges, PEST tags and thirsty drops)
@@ -805,6 +811,24 @@ export function drawBeds(ctx, world) {
     if (world.hoverBed === i && world.mode === 'play') {
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
       rr(ctx, x + 4, y + 22, CELL_W - 8, CELL_H - 30, 10); ctx.stroke();
+    }
+  });
+  // FINAL PASS — stage badges and ribbons are stamped only after every
+  // bed, plant, pest and pour has been drawn, so a ripe crop's fruit
+  // (its own or a neighbour's) can never cover a READY! badge, and a
+  // stage ribbon always sits on top of the bed it labels.
+  world.beds.forEach((bed) => {
+    if (!bed.crop) return;
+    const [x, y] = cellXY(bed.col, bed.row);
+    const cx = x + CELL_W / 2, cy = y + CELL_H / 2 + 8;
+    if (bed.stage === RIPE) {
+      // badge in the bed's top-left corner, clear of the quadrant banner
+      box(ctx, cx - 38, cy - 47, 46, 14, 7, '#ffd94d', '#ffffff');
+      txt(ctx, 'READY!', cx - 15, cy - 40, 9, '#6b4e00', 'center', 800);
+    }
+    if (bed.tag) {
+      box(ctx, cx - 30, y + CELL_H - 48, 60, 14, 7, '#22402a', '#ffd94d');
+      txt(ctx, bed.tag, cx, y + CELL_H - 41, 9, '#ffffff', 'center', 800);
     }
   });
 }
@@ -1063,30 +1087,41 @@ export function drawRightPanel(ctx, world) {
     txt(ctx, 'x ' + world.basket[crop.id], px + RIGHT_W - 44, y + 9.5, 15, '#22402a', 'right');
     txt(ctx, crop.sellPrice + 'c each', px + 140, y + 9.5, 10, '#a08c62', 'left', 400);
   });
-  cursorY += 102 + GAP;
+  // TOTAL VALUE line: the whole basket priced at each crop's real
+  // market sell price from the crop table
+  const basketTotal = CROPS.reduce((a, c) => a + world.basket[c.id] * c.sellPrice, 0);
+  txt(ctx, 'TOTAL VALUE', px, cursorY + 113, 12, '#5a4632', 'left', 800);
+  txt(ctx, basketTotal + 'c', px + RIGHT_W - 28, cursorY + 113, 14, '#22402a', 'right', 800);
+  cursorY += 117 + GAP;
 
   // ORDERS — heading on its own line, then 3 cards at 33px pitch
   txt(ctx, 'ORDERS · click READY to deliver', px, cursorY + 11, 14, '#5a4632');
   world.orders.forEach((order, i) => {
     const crop = cropById(order.crop);
-    const y = cursorY + 22 + i * 33;
+    const y = cursorY + 20 + i * 33;
     const ready = order.done && !order.paid;
     box(ctx, px, y, RIGHT_W - 28, 30, 8, order.paid ? '#dff2d8' : ready ? '#ffe9b0' : '#fffaf0', order.paid ? '#58b368' : ready ? '#f2a03d' : '#cbbd97');
     drawFruit(ctx, crop, px + 15, y + 15, 9);
     txt(ctx, order.need + ' x ' + crop.name, px + 31, y + 10, 13, '#4c3a26');
     txt(ctx, 'reward ' + order.reward + ' coins', px + 31, y + 21, 10, '#8a7452', 'left', 400);
+    // progress bar along the card's bottom edge: how much of the order
+    // the basket already covers, from the real basket count (full once
+    // the order is paid)
+    const frac = order.paid ? 1 : Math.min(1, world.basket[order.crop] / order.need);
+    box(ctx, px + 31, y + 25, 150, 4, 2, 'rgba(20,26,32,0.16)');
+    if (frac > 0) box(ctx, px + 31, y + 25, Math.max(4, 150 * frac), 4, 2, order.paid ? '#58b368' : ready ? '#f2a03d' : '#8bc34a');
     if (order.paid) txt(ctx, '✓ PAID', px + RIGHT_W - 42, y + 15, 13, '#2e7d32', 'right', 800);
     else if (ready) txt(ctx, 'READY!', px + RIGHT_W - 42, y + 15, 13, '#c96510', 'right', 800);
     else txt(ctx, Math.min(world.basket[order.crop], order.need) + '/' + order.need, px + RIGHT_W - 42, y + 15, 13, '#8a7452', 'right');
   });
-  cursorY += 118 + GAP;
+  cursorY += 116 + GAP;
 
   // GARDEN LOG — heading on its own line, then 3 lines at 13px pitch
   txt(ctx, 'GARDEN LOG', px, cursorY + 11, 14, '#5a4632');
   world.log.slice(0, 3).forEach((line, i) => {
-    txt(ctx, '· ' + line, px, cursorY + 27 + i * 13, 12, i === 0 ? '#4c3a26' : '#8a7452', 'left', 400);
+    txt(ctx, '· ' + line, px, cursorY + 26 + i * 13, 12, i === 0 ? '#4c3a26' : '#8a7452', 'left', 400);
   });
-  cursorY += 59 + GAP;
+  cursorY += 57 + GAP;
 
   // MARKET — heading on its own line, then one row per crop at 15px pitch;
   // every crop's real sell price plus its home-quadrant price at the game's
@@ -1106,7 +1141,7 @@ export function drawRightPanel(ctx, world) {
     txt(ctx, price, px + 21 + nw, y, 11, '#6b5636', 'left', 400);
     txt(ctx, '· ★' + season.name.slice(0, 3).toUpperCase(), px + 24 + nw + pw, y, 11, season.accent, 'left', 800);
   });
-  cursorY += 80 + GAP;
+  cursorY += 78 + GAP;
 
   // GARDEN STATS — heading on its own line, then 2x2 tiles computed live
   // from the beds array
@@ -1134,17 +1169,17 @@ export function drawRightPanel(ctx, world) {
   const daysLeft = seasonNow.dayTo - Math.min(world.day, 28);
   const seasonNext = SEASONS[(SEASONS.indexOf(seasonNow) + 1) % SEASONS.length];
   const fxY = cursorY;
-  box(ctx, px, fxY, RIGHT_W - 28, 56, 10, seasonNow.sky, seasonNow.accent);
+  box(ctx, px, fxY, RIGHT_W - 28, 54, 10, seasonNow.sky, seasonNow.accent);
   txt(ctx, 'SEASON EFFECTS', px + 12, fxY + 11, 11, '#5a4632', 'left', 800);
   txt(ctx, seasonNow.name + ' · ' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' left · next ' + seasonNext.name, px + 12, fxY + 24, 11, '#4c3a26', 'left', 400);
   txt(ctx, '★ Home quadrant pays +50% sell price', px + 12, fxY + 37, 11, '#4c3a26', 'left', 400);
   txt(ctx, 'Tip: water before NEXT DAY so crops grow', px + 12, fxY + 49, 11, '#4c3a26', 'left', 400);
-  cursorY += 56 + GAP;
+  cursorY += 54 + GAP;
 
   // IN HAND NOW — tool-in-hand card: the watering can, big, whenever
   // WATER is selected
   const cardY = cursorY;
-  box(ctx, px, cardY, RIGHT_W - 28, 90, 10, '#22402a', '#3f7350');
+  box(ctx, px, cardY, RIGHT_W - 28, 84, 10, '#22402a', '#3f7350');
   txt(ctx, 'IN HAND NOW', px + 12, cardY + 13, 11, '#9fc4a8');
   if (world.tool === 'water') {
     drawCanShape(ctx, px + 52, cardY + 47, 1.9);
@@ -1178,6 +1213,40 @@ function drawToast(ctx, world) {
   txt(ctx, world.message, GRID_X + GRID_W / 2, GRID_Y + 23, 15, '#ffffff', 'center');
 }
 
+// A miniature growth-stage glyph for the title legend: each stage gets
+// the same shapes the beds draw — seed dots on a mound, a two-leaf
+// sprout, a leafy bush with a bud, a ripe fruit — at icon scale.
+function drawStageIcon(ctx, stage, x, y) {
+  ctx.save(); ctx.translate(x, y);
+  if (stage === 0) {
+    ctx.fillStyle = '#a97e50';
+    ctx.beginPath(); ctx.ellipse(0, 4, 8, 3.4, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e2c184';
+    for (const dx of [-4.5, 0, 4.5]) {
+      ctx.beginPath(); ctx.ellipse(dx, 2.6, 2.2, 1.6, 0.3, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (stage === 1) {
+    ctx.strokeStyle = '#3f9e4d'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -2); ctx.stroke();
+    ctx.lineCap = 'butt';
+    leafShape(ctx, 0, -2, 8, 3, -2.5, '#58b368', null);
+    leafShape(ctx, 0, -2, 8, 3, -0.64, '#58b368', null);
+  } else if (stage === 2) {
+    ctx.strokeStyle = '#35793d'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -4); ctx.stroke();
+    ctx.lineCap = 'butt';
+    leafShape(ctx, 0, 0, 10, 4.6, -2.7, '#4caf50', null);
+    leafShape(ctx, 0, -3, 10, 4.6, -0.44, '#4caf50', null);
+    ctx.fillStyle = '#e8483f';
+    ctx.beginPath(); ctx.arc(4.5, -1, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else {
+    leafShape(ctx, 0, 2, 11, 5, -2.6, '#3f9e4d', null);
+    leafShape(ctx, 0, 2, 11, 5, -0.54, '#3f9e4d', null);
+    drawFruit(ctx, CROPS[0], 0, -2, 7.5);
+  }
+  ctx.restore();
+}
+
 export function drawTitle(ctx, world) {
   // lighter dim + a smaller card than v1, so the four-season quilt garden
   // stays clearly visible around the card — the cover sells the garden
@@ -1205,6 +1274,22 @@ export function drawTitle(ctx, world) {
     'HARVEST ripe crops, fill ORDERS, shoo pests, reach Day 28',
   ];
   rows.forEach((line, i) => txt(ctx, line, cx, 304 + i * 24, 14, '#4c3a26', 'center', 400));
+  // stage legend in the free band under the how-to lines: the four
+  // growth stages in order, each with its own mini icon
+  const legend = [['SEED', 0], ['SPROUT', 1], ['GROWING', 2], ['RIPE', 3]];
+  ctx.font = f(12, 800);
+  const segWs = legend.map(([label]) => 24 + ctx.measureText(label).width);
+  const arrowW = 22;
+  let legX = cx - (segWs.reduce((a, b) => a + b, 0) + arrowW * (legend.length - 1)) / 2;
+  legend.forEach(([label, stage], i) => {
+    drawStageIcon(ctx, stage, legX + 10, 368);
+    txt(ctx, label, legX + 24, 368, 12, '#5a4632', 'left', 800);
+    legX += segWs[i];
+    if (i < legend.length - 1) {
+      txt(ctx, '→', legX + 3, 368, 13, '#8a7452', 'left', 800);
+      legX += arrowW;
+    }
+  });
   SEASONS.forEach((s, i) => {
     const bx = cx - 264 + i * 136;
     box(ctx, bx, 380, 124, 30, 8, s.accent, '#ffffff');
@@ -1265,6 +1350,19 @@ export function drawFestival(ctx, world) {
     txt(ctx, label, cx - 244, y + 17, 14, '#5a4632');
     txt(ctx, value, cx + 244, y + 17, 19, '#22402a', 'right', 800);
   });
+  // SEASON GRADE medallion: a gold seal at the card's top-right, its
+  // letter derived from the final score by fixed thresholds — placed
+  // clear of the centred title, the subtitle and the stat rows
+  const grade = world.score >= 2000 ? 'S' : world.score >= 1500 ? 'A' : world.score >= 1000 ? 'B' : world.score >= 500 ? 'C' : 'D';
+  const gx = cx + 240, gy = 148;
+  ctx.fillStyle = '#c96510';
+  ctx.beginPath(); ctx.arc(gx, gy, 31, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd94d';
+  ctx.beginPath(); ctx.arc(gx, gy, 28, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fffaf0';
+  ctx.beginPath(); ctx.arc(gx, gy, 22, 0, Math.PI * 2); ctx.fill();
+  txt(ctx, grade, gx, gy + 1, 30, '#c96510', 'center', 800);
+  txt(ctx, 'GRADE', gx, gy + 43, 9, '#8a7452', 'center', 800);
   txt(ctx, 'Basket at the fair: ' + CROPS.map((c) => c.name + ' x' + world.basket[c.id]).join(' · '), cx, 486, 13, '#4c3a26', 'center', 400);
   box(ctx, cx - 120, 492, 240, 50, 12, '#58b368', '#ffffff');
   txt(ctx, '↻  PLAY AGAIN', cx, 517, 19, '#ffffff', 'center', 800);
