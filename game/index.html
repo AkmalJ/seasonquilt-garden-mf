@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seasonquilt — One Garden, Four Seasons</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #20301f; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Seasonquilt: a gardening game where one garden quilt holds spring, summer, autumn and winter quadrants at once. Plant seeds, water them with the can, advance days and harvest ripe crops."></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

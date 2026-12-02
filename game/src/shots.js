@@ -1,0 +1,117 @@
+// SEASONQUILT shots: deterministic staged scenes for the screenshots.
+// ?shot=1 title, ?shot=2 watering mid-game, ?shot=3 harvest day,
+// ?shot=4 festival results. The same staging helpers fill real beds so
+// every stage of growth shows somewhere on the quilt at once.
+
+import { CROPS } from './plants.js';
+import { checkOrders } from './world.js';
+
+// [cropId, stage, moisture] per bed index (row-major, 8 x 4 = 32 beds).
+const MID_GAME = [
+  ['tomato', 3, 70], ['tomato', 2, 55], ['berry', 1, 40], ['tomato', 0, 62],
+  ['berry', 3, 80], ['berry', 2, 48], ['frostmelon', 1, 36], ['berry', 0, 58],
+  ['tomato', 1, 44], ['tomato', 3, 76], ['berry', 2, 66], ['tomato', 2, 30],
+  ['pumpkin', 3, 84], ['pumpkin', 1, 52], ['berry', 3, 71], ['pumpkin', 0, 60],
+  ['pumpkin', 2, 58], ['pumpkin', 3, 88], ['tomato', 1, 42], ['pumpkin', 1, 50],
+  ['frostmelon', 3, 82], ['frostmelon', 2, 64], ['pumpkin', 2, 46], ['frostmelon', 0, 56],
+  ['pumpkin', 0, 38], ['frostmelon', 1, 68], ['frostmelon', 3, 90], ['frostmelon', 2, 60],
+  ['tomato', 2, 52], ['berry', 1, 34], ['frostmelon', 3, 78], ['pumpkin', 3, 72],
+];
+
+const HARVEST_DAY = [
+  ['tomato', 3, 66], ['tomato', 3, 72], ['tomato', 2, 50], ['tomato', 3, 80],
+  ['berry', 3, 74], ['berry', 3, 68], ['berry', 2, 44], ['berry', 3, 84],
+  ['tomato', 3, 78], ['tomato', 1, 40], ['berry', 3, 70], ['tomato', 3, 62],
+  ['pumpkin', 3, 86], ['pumpkin', 2, 54], ['berry', 3, 76], ['pumpkin', 3, 90],
+  ['pumpkin', 3, 82], ['pumpkin', 3, 88], ['pumpkin', 1, 46], ['pumpkin', 2, 58],
+  ['frostmelon', 3, 92], ['frostmelon', 3, 80], ['pumpkin', 3, 70], ['frostmelon', 2, 60],
+  ['pumpkin', 3, 74], ['frostmelon', 3, 94], ['frostmelon', 3, 86], ['frostmelon', 1, 52],
+  ['tomato', 3, 68], ['berry', 2, 48], ['frostmelon', 3, 88], ['pumpkin', 3, 84],
+];
+
+function fillBeds(world, table) {
+  world.beds.forEach((bed, i) => {
+    const [crop, stage, moisture] = table[i % table.length];
+    bed.crop = crop;
+    bed.stage = stage;
+    bed.moisture = moisture;
+    bed.growth = 0;
+    bed.pest = false;
+  });
+}
+
+function setSeeds(world, counts) {
+  CROPS.forEach((c, i) => { world.seeds[c.id] = counts[i]; });
+}
+
+function setBasket(world, counts) {
+  CROPS.forEach((c, i) => { world.basket[c.id] = counts[i]; });
+}
+
+export function applyShot(world, shot) {
+  if (shot === '1') {
+    world.mode = 'title';
+    fillBeds(world, HARVEST_DAY);
+    world.day = 14;
+    return;
+  }
+  if (shot === '2') {
+    world.mode = 'play';
+    world.day = 9;
+    world.coins = 145;
+    world.water = 64;
+    world.score = 320;
+    world.harvested = 9;
+    world.tool = 'water';
+    world.seedId = 'berry';
+    fillBeds(world, MID_GAME);
+    setSeeds(world, [4, 5, 3, 4]);
+    setBasket(world, [2, 1, 0, 1]);
+    world.beds[10].splash = 0.8;             // the bed being watered right now
+    world.gardenerBed = 10;
+    world.beds[21].pest = true;              // one pest to shoo
+    world.log = ['Watered the Berry bed', 'Tomato ripened in SPRING', 'Day 9 dawns', 'A pest is near the melons!'];
+    checkOrders(world);
+    return;
+  }
+  if (shot === '3') {
+    world.mode = 'play';
+    world.day = 21;
+    world.coins = 486;
+    world.water = 82;
+    world.score = 1240;
+    world.harvested = 27;
+    world.tool = 'harvest';
+    world.seedId = 'pumpkin';
+    fillBeds(world, HARVEST_DAY);
+    setSeeds(world, [2, 3, 4, 2]);
+    setBasket(world, [5, 6, 3, 4]);
+    world.bestCrop = 'pumpkin';
+    world.cropCounts = { tomato: 8, berry: 7, pumpkin: 9, frostmelon: 3 };
+    world.orders[0].done = true; world.orders[0].paid = true;
+    world.orders[1].done = true; world.orders[1].paid = true;
+    world.orders[2].done = true;             // ready to deliver
+    world.gardenerBed = 29;
+    world.beds[26].pop = 0.35;
+    world.log = ['Order delivered: 4 Berry +55', 'Pumpkin order ready!', 'Harvested Frostmelon +30', 'Day 21 dawns'];
+    return;
+  }
+  if (shot === '4') {
+    world.mode = 'festival';
+    world.day = 28;
+    world.coins = 612;
+    world.water = 90;
+    world.score = 2185;
+    world.harvested = 41;
+    world.tool = 'harvest';
+    fillBeds(world, HARVEST_DAY);
+    setSeeds(world, [1, 2, 2, 1]);
+    setBasket(world, [3, 2, 4, 5]);
+    world.bestCrop = 'pumpkin';
+    world.cropCounts = { tomato: 12, berry: 10, pumpkin: 13, frostmelon: 6 };
+    for (const o of world.orders) { o.done = true; o.paid = true; }
+    world.gardenerBed = 29;
+    world.log = ['Season complete — Festival Day!', 'All 3 orders delivered!', 'Best crop: Pumpkin x13'];
+    return;
+  }
+}
