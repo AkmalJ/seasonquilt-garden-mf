@@ -1174,7 +1174,10 @@ export function drawRightPanel(ctx, world) {
     const ready = order.done && !order.paid;
     box(ctx, px, y, RIGHT_W - 28, 30, 8, order.paid ? '#dff2d8' : ready ? '#ffe9b0' : '#fffaf0', order.paid ? '#58b368' : ready ? '#f2a03d' : '#cbbd97');
     drawFruit(ctx, crop, px + 15, y + 15, 9);
-    txt(ctx, order.need + ' x ' + crop.name, px + 31, y + 10, 13, '#4c3a26');
+    // buyer name: a presentation label for the real order, fixed by
+    // order index so the same order carries the same name everywhere
+    const BUYER_NAMES = ['Poppy', 'Rowan', 'Hazel', 'Basil', 'Clover', 'Ember'];
+    txt(ctx, BUYER_NAMES[i % BUYER_NAMES.length] + ' · ' + order.need + ' x ' + crop.name, px + 31, y + 10, 13, '#4c3a26');
     txt(ctx, 'reward ' + order.reward + ' coins', px + 31, y + 21, 10, '#8a7452', 'left', 400);
     // progress bar along the card's bottom edge: how much of the order
     // the basket already covers, from the real basket count (full once
