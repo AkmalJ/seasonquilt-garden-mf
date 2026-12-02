@@ -1048,54 +1048,69 @@ export function drawRightPanel(ctx, world) {
   ctx.fillRect(RIGHT_X, BODY_Y, 3, VIEW_H - BODY_Y);
   const px = RIGHT_X + 14;
 
-  txt(ctx, 'HARVEST BASKET', px, BODY_Y + 14, 14, '#5a4632');
-  CROPS.forEach((crop, i) => {
-    const y = BODY_Y + 21 + i * 24;
-    box(ctx, px, y, RIGHT_W - 28, 21, 7, '#fffaf0', '#cbbd97');
-    drawFruit(ctx, crop, px + 13, y + 10.5, 7.5);
-    txt(ctx, crop.name, px + 26, y + 10.5, 12, '#4c3a26');
-    txt(ctx, 'x ' + world.basket[crop.id], px + RIGHT_W - 44, y + 10.5, 15, '#22402a', 'right');
-    txt(ctx, crop.sellPrice + 'c each', px + 140, y + 10.5, 10, '#a08c62', 'left', 400);
-  });
+  // Cursor-stack layout: each section draws at cursorY and advances it by
+  // its own height + GAP, so no section can ever overlap the previous one.
+  const GAP = 8;
+  let cursorY = BODY_Y;
 
-  const ordersY = BODY_Y + 130;
-  txt(ctx, 'ORDERS · click READY to deliver', px, ordersY, 14, '#5a4632');
+  // HARVEST BASKET — heading on its own line, then 4 rows at 21px pitch
+  txt(ctx, 'HARVEST BASKET', px, cursorY + 11, 14, '#5a4632');
+  CROPS.forEach((crop, i) => {
+    const y = cursorY + 20 + i * 21;
+    box(ctx, px, y, RIGHT_W - 28, 19, 7, '#fffaf0', '#cbbd97');
+    drawFruit(ctx, crop, px + 13, y + 9.5, 7.5);
+    txt(ctx, crop.name, px + 26, y + 9.5, 12, '#4c3a26');
+    txt(ctx, 'x ' + world.basket[crop.id], px + RIGHT_W - 44, y + 9.5, 15, '#22402a', 'right');
+    txt(ctx, crop.sellPrice + 'c each', px + 140, y + 9.5, 10, '#a08c62', 'left', 400);
+  });
+  cursorY += 102 + GAP;
+
+  // ORDERS — heading on its own line, then 3 cards at 33px pitch
+  txt(ctx, 'ORDERS · click READY to deliver', px, cursorY + 11, 14, '#5a4632');
   world.orders.forEach((order, i) => {
     const crop = cropById(order.crop);
-    const y = ordersY + 10 + i * 36;
+    const y = cursorY + 22 + i * 33;
     const ready = order.done && !order.paid;
-    box(ctx, px, y, RIGHT_W - 28, 32, 8, order.paid ? '#dff2d8' : ready ? '#ffe9b0' : '#fffaf0', order.paid ? '#58b368' : ready ? '#f2a03d' : '#cbbd97');
-    drawFruit(ctx, crop, px + 15, y + 16, 9);
-    txt(ctx, order.need + ' x ' + crop.name, px + 31, y + 11, 13, '#4c3a26');
-    txt(ctx, 'reward ' + order.reward + ' coins', px + 31, y + 23, 10, '#8a7452', 'left', 400);
-    if (order.paid) txt(ctx, '✓ PAID', px + RIGHT_W - 42, y + 16, 13, '#2e7d32', 'right', 800);
-    else if (ready) txt(ctx, 'READY!', px + RIGHT_W - 42, y + 16, 13, '#c96510', 'right', 800);
-    else txt(ctx, Math.min(world.basket[order.crop], order.need) + '/' + order.need, px + RIGHT_W - 42, y + 16, 13, '#8a7452', 'right');
+    box(ctx, px, y, RIGHT_W - 28, 30, 8, order.paid ? '#dff2d8' : ready ? '#ffe9b0' : '#fffaf0', order.paid ? '#58b368' : ready ? '#f2a03d' : '#cbbd97');
+    drawFruit(ctx, crop, px + 15, y + 15, 9);
+    txt(ctx, order.need + ' x ' + crop.name, px + 31, y + 10, 13, '#4c3a26');
+    txt(ctx, 'reward ' + order.reward + ' coins', px + 31, y + 21, 10, '#8a7452', 'left', 400);
+    if (order.paid) txt(ctx, '✓ PAID', px + RIGHT_W - 42, y + 15, 13, '#2e7d32', 'right', 800);
+    else if (ready) txt(ctx, 'READY!', px + RIGHT_W - 42, y + 15, 13, '#c96510', 'right', 800);
+    else txt(ctx, Math.min(world.basket[order.crop], order.need) + '/' + order.need, px + RIGHT_W - 42, y + 15, 13, '#8a7452', 'right');
   });
+  cursorY += 118 + GAP;
 
-  const logY = ordersY + 10 + 3 * 36 + 14;
-  txt(ctx, 'GARDEN LOG', px, logY, 14, '#5a4632');
+  // GARDEN LOG — heading on its own line, then 3 lines at 13px pitch
+  txt(ctx, 'GARDEN LOG', px, cursorY + 11, 14, '#5a4632');
   world.log.slice(0, 3).forEach((line, i) => {
-    txt(ctx, '· ' + line, px, logY + 14 + i * 13, 12, i === 0 ? '#4c3a26' : '#8a7452', 'left', 400);
+    txt(ctx, '· ' + line, px, cursorY + 27 + i * 13, 12, i === 0 ? '#4c3a26' : '#8a7452', 'left', 400);
   });
+  cursorY += 59 + GAP;
 
-  // market card: every crop's real sell price from the crop table, plus
-  // its home-quadrant price at the game's +50% home bonus
-  const marketY = logY + 50;
-  txt(ctx, 'MARKET · sell prices', px, marketY, 14, '#5a4632');
+  // MARKET — heading on its own line, then one row per crop at 15px pitch;
+  // every crop's real sell price plus its home-quadrant price at the game's
+  // +50% home bonus, with the home season as a short inline tag in the
+  // season's own colour (no separate right-aligned tag column)
+  txt(ctx, 'MARKET · sell prices', px, cursorY + 11, 14, '#5a4632');
   CROPS.forEach((crop, i) => {
-    const y = marketY + 14 + i * 12;
+    const y = cursorY + 29 + i * 15;
+    const season = SEASONS.find((s) => s.id === crop.season);
     drawFruit(ctx, crop, px + 7, y, 5.5);
     ctx.font = f(11, 800);
     const nw = ctx.measureText(crop.name).width;
     txt(ctx, crop.name, px + 18, y, 11, '#4c3a26', 'left', 800);
-    txt(ctx, crop.sellPrice + 'c · home ' + Math.round(crop.sellPrice * 1.5) + 'c', px + 21 + nw, y, 11, '#6b5636', 'left', 400);
-    txt(ctx, '★ ' + SEASONS.find((s) => s.id === crop.season).name, px + RIGHT_W - 28, y, 10, '#a08c62', 'right', 800);
+    const price = crop.sellPrice + 'c · home ' + Math.round(crop.sellPrice * 1.5) + 'c';
+    ctx.font = f(11, 400);
+    const pw = ctx.measureText(price).width;
+    txt(ctx, price, px + 21 + nw, y, 11, '#6b5636', 'left', 400);
+    txt(ctx, '· ★' + season.name.slice(0, 3).toUpperCase(), px + 24 + nw + pw, y, 11, season.accent, 'left', 800);
   });
+  cursorY += 80 + GAP;
 
-  // garden stats: four mini tiles computed live from the beds array
-  const statsY = marketY + 62;
-  txt(ctx, 'GARDEN STATS', px, statsY, 14, '#5a4632');
+  // GARDEN STATS — heading on its own line, then 2x2 tiles computed live
+  // from the beds array
+  txt(ctx, 'GARDEN STATS', px, cursorY + 11, 14, '#5a4632');
   const planted = world.beds.filter((b) => b.crop).length;
   const ripe = world.beds.filter((b) => b.crop && b.stage === RIPE).length;
   const avgMoist = Math.round(world.beds.reduce((a, b) => a + b.moisture, 0) / world.beds.length);
@@ -1105,11 +1120,12 @@ export function drawRightPanel(ctx, world) {
     ['AVG MOIST', avgMoist + '%'], ['PESTS', String(pests)],
   ];
   tiles.forEach(([label, value], i) => {
-    const tx = px + (i % 2) * 150, ty = statsY + 8 + Math.floor(i / 2) * 22;
+    const tx = px + (i % 2) * 150, ty = cursorY + 19 + Math.floor(i / 2) * 21;
     box(ctx, tx, ty, 146, 20, 6, '#fffaf0', '#cbbd97');
     txt(ctx, label, tx + 8, ty + 10, 10, '#8a7452', 'left', 800);
     txt(ctx, value, tx + 138, ty + 10, 13, '#22402a', 'right', 800);
   });
+  cursorY += 60 + GAP;
 
   // season effects card (replaces the old quilt tip, tip line kept):
   // the current season, how much of it is left, what follows it, and
@@ -1117,37 +1133,39 @@ export function drawRightPanel(ctx, world) {
   const seasonNow = seasonOfDay(Math.min(world.day, 28));
   const daysLeft = seasonNow.dayTo - Math.min(world.day, 28);
   const seasonNext = SEASONS[(SEASONS.indexOf(seasonNow) + 1) % SEASONS.length];
-  const fxY = statsY + 52;
-  box(ctx, px, fxY, RIGHT_W - 28, 62, 10, seasonNow.sky, seasonNow.accent);
-  txt(ctx, 'SEASON EFFECTS', px + 12, fxY + 13, 11, '#5a4632', 'left', 800);
-  txt(ctx, seasonNow.name + ' · ' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' left · next ' + seasonNext.name, px + 12, fxY + 28, 11, '#4c3a26', 'left', 400);
-  txt(ctx, '★ Home quadrant pays +50% sell price', px + 12, fxY + 42, 11, '#4c3a26', 'left', 400);
-  txt(ctx, 'Tip: water before NEXT DAY so crops grow', px + 12, fxY + 55, 11, '#4c3a26', 'left', 400);
+  const fxY = cursorY;
+  box(ctx, px, fxY, RIGHT_W - 28, 56, 10, seasonNow.sky, seasonNow.accent);
+  txt(ctx, 'SEASON EFFECTS', px + 12, fxY + 11, 11, '#5a4632', 'left', 800);
+  txt(ctx, seasonNow.name + ' · ' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + ' left · next ' + seasonNext.name, px + 12, fxY + 24, 11, '#4c3a26', 'left', 400);
+  txt(ctx, '★ Home quadrant pays +50% sell price', px + 12, fxY + 37, 11, '#4c3a26', 'left', 400);
+  txt(ctx, 'Tip: water before NEXT DAY so crops grow', px + 12, fxY + 49, 11, '#4c3a26', 'left', 400);
+  cursorY += 56 + GAP;
 
-  // tool-in-hand card: the watering can, big, whenever WATER is selected
-  const cardY = VIEW_H - 118;
-  box(ctx, px, cardY, RIGHT_W - 28, 104, 10, '#22402a', '#3f7350');
-  txt(ctx, 'IN HAND NOW', px + 12, cardY + 16, 11, '#9fc4a8');
+  // IN HAND NOW — tool-in-hand card: the watering can, big, whenever
+  // WATER is selected
+  const cardY = cursorY;
+  box(ctx, px, cardY, RIGHT_W - 28, 90, 10, '#22402a', '#3f7350');
+  txt(ctx, 'IN HAND NOW', px + 12, cardY + 13, 11, '#9fc4a8');
   if (world.tool === 'water') {
-    drawCanShape(ctx, px + 52, cardY + 58, 2.2);
-    txt(ctx, 'WATERING CAN', px + 104, cardY + 46, 19, '#bfe3ff');
-    txt(ctx, 'click a bed to pour', px + 104, cardY + 70, 12, '#bcd8c0', 'left', 400);
-    txt(ctx, 'soil moisture +55', px + 104, cardY + 88, 12, '#bcd8c0', 'left', 400);
+    drawCanShape(ctx, px + 52, cardY + 47, 1.9);
+    txt(ctx, 'WATERING CAN', px + 104, cardY + 38, 19, '#bfe3ff');
+    txt(ctx, 'click a bed to pour', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, 'soil moisture +55', px + 104, cardY + 76, 12, '#bcd8c0', 'left', 400);
   } else if (world.tool === 'plant') {
     const crop = cropById(world.seedId);
-    drawFruit(ctx, crop, px + 52, cardY + 58, 24);
-    txt(ctx, crop.name.toUpperCase() + ' SEED', px + 104, cardY + 46, 18, '#ffffff');
-    txt(ctx, 'click an empty bed', px + 104, cardY + 70, 12, '#bcd8c0', 'left', 400);
-    txt(ctx, 'thrives in ' + crop.season.toUpperCase(), px + 104, cardY + 88, 12, '#bcd8c0', 'left', 400);
+    drawFruit(ctx, crop, px + 52, cardY + 47, 20);
+    txt(ctx, crop.name.toUpperCase() + ' SEED', px + 104, cardY + 38, 18, '#ffffff');
+    txt(ctx, 'click an empty bed', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, 'thrives in ' + crop.season.toUpperCase(), px + 104, cardY + 76, 12, '#bcd8c0', 'left', 400);
   } else if (world.tool === 'harvest') {
-    drawFruit(ctx, CROPS[2], px + 52, cardY + 58, 24);
-    txt(ctx, 'HARVEST HANDS', px + 104, cardY + 46, 17, '#ffb52e');
-    txt(ctx, 'click a READY crop', px + 104, cardY + 70, 12, '#bcd8c0', 'left', 400);
-    txt(ctx, 'home quadrant pays +50%', px + 104, cardY + 88, 12, '#bcd8c0', 'left', 400);
+    drawFruit(ctx, CROPS[2], px + 52, cardY + 47, 20);
+    txt(ctx, 'HARVEST HANDS', px + 104, cardY + 38, 17, '#ffb52e');
+    txt(ctx, 'click a READY crop', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, 'home quadrant pays +50%', px + 104, cardY + 76, 12, '#bcd8c0', 'left', 400);
   } else {
-    txt(ctx, '✕', px + 52, cardY + 58, 34, '#ffb52e', 'center');
-    txt(ctx, 'CLEAR / SHOO', px + 104, cardY + 46, 18, '#ffffff');
-    txt(ctx, 'click a bed or a pest', px + 104, cardY + 70, 12, '#bcd8c0', 'left', 400);
+    txt(ctx, '✕', px + 52, cardY + 47, 30, '#ffb52e', 'center');
+    txt(ctx, 'CLEAR / SHOO', px + 104, cardY + 38, 18, '#ffffff');
+    txt(ctx, 'click a bed or a pest', px + 104, cardY + 60, 12, '#bcd8c0', 'left', 400);
   }
 }
 
