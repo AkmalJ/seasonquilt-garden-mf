@@ -224,11 +224,19 @@ function drawToolIcon(ctx, toolId, x, y) {
     ctx.fillStyle = '#58b368';
     ctx.beginPath(); ctx.ellipse(-5, -6, 6, 3.4, -0.6, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(5, -8, 6, 3.4, 0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#79cc8a'; // upright centre leaf makes a three-leaf sprout
+    ctx.beginPath(); ctx.ellipse(0, -9, 3, 5.5, 0, 0, Math.PI * 2); ctx.fill();
   } else if (toolId === 'water') {
     drawCanShape(ctx, 0, 0, 1);
   } else if (toolId === 'harvest') {
     ctx.fillStyle = '#f2a03d';
     ctx.beginPath(); ctx.arc(0, 1, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c96510'; ctx.lineWidth = 1.2; // pumpkin ribs inside the silhouette
+    for (const rx of [3.2, 5.8]) {
+      ctx.beginPath(); ctx.ellipse(0, 1, rx, 7.5, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(-3, -2.5, 1.4, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#3f9e4d'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(2, -12, 7, -12); ctx.stroke();
   } else {
@@ -236,6 +244,8 @@ function drawToolIcon(ctx, toolId, x, y) {
     ctx.beginPath(); ctx.moveTo(-7, 8); ctx.lineTo(6, -8); ctx.stroke();
     ctx.fillStyle = '#b08968';
     ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(10, -3); ctx.lineTo(4, 3); ctx.lineTo(-2, -3); ctx.fill();
+    ctx.strokeStyle = '#d9b878'; ctx.lineWidth = 1.2; // blade edge catches the light
+    ctx.beginPath(); ctx.moveTo(3.2, -7.6); ctx.lineTo(8.8, -2.8); ctx.stroke();
   }
   ctx.restore();
 }
@@ -312,7 +322,12 @@ export function drawFruit(ctx, crop, x, y, r) {
     ctx.strokeStyle = '#5da244'; ctx.lineWidth = Math.max(1.1, r * 0.13);
     ctx.beginPath(); ctx.arc(r * 0.42, -r * 0.92, r * 0.26, Math.PI * 0.9, Math.PI * 2.6); ctx.stroke();
     ctx.beginPath(); ctx.arc(r * 0.62, -r * 0.92, r * 0.13, Math.PI * 1.1, Math.PI * 3.2); ctx.stroke();
+    // one leaf tucked at the stem's base, tip level with the stem top
+    leafShape(ctx, -r * 0.28, -r * 0.78, r * 0.44, r * 0.22, -2.55, '#5da244', '#3f7a2e');
   } else if (crop.id === 'berry') {
+    // two leaves behind the cluster's top, inside the stem's own reach
+    leafShape(ctx, -2, -r * 0.5, r * 0.62, r * 0.3, -2.2, '#4caf50', '#35793d');
+    leafShape(ctx, 2, -r * 0.55, r * 0.55, r * 0.27, -0.9, '#58b368', '#35793d');
     // grape-like cluster: each berry a shaded sphere with its own dot
     const berries = [[-r * 0.48, r * 0.18], [r * 0.48, r * 0.18], [-r * 0.24, -r * 0.28],
                      [r * 0.26, -r * 0.3], [0, r * 0.52], [0, -r * 0.02]];
@@ -321,6 +336,9 @@ export function drawFruit(ctx, crop, x, y, r) {
       ctx.beginPath(); ctx.arc(dx, dy + r * 0.1, r * 0.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = crop.fruit;
       ctx.beginPath(); ctx.arc(dx, dy, r * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shade(crop.fruit, 36); ctx.globalAlpha = 0.5; // soft top light
+      ctx.beginPath(); ctx.ellipse(dx - r * 0.1, dy - r * 0.22, r * 0.26, r * 0.16, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.beginPath(); ctx.arc(dx - r * 0.16, dy - r * 0.17, r * 0.13, 0, Math.PI * 2); ctx.fill();
     }
@@ -336,6 +354,12 @@ export function drawFruit(ctx, crop, x, y, r) {
     for (const k of [-0.52, 0, 0.52]) ctx.fillRect(k * r * 0.85 - r * 0.13, -r, r * 0.26, r * 2.1);
     ctx.fillStyle = 'rgba(70,140,180,0.25)';
     ctx.beginPath(); ctx.ellipse(r * 0.2, r * 0.75, r * 0.8, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; // spherical light from the top-left
+    ctx.beginPath(); ctx.ellipse(-r * 0.25, -r * 0.45, r * 0.45, r * 0.28, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; // frost crystals on the rind
+    for (const [fx, fy] of [[-0.4, -0.05], [0.3, 0.15], [0.05, -0.6], [-0.15, 0.45], [0.45, -0.35]]) {
+      ctx.beginPath(); ctx.arc(fx * r, fy * r, r * 0.06, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
     ctx.strokeStyle = crop.fruitDark; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.ellipse(0, 1, r * 0.85, r * 1.05, 0, 0, Math.PI * 2); ctx.stroke();
@@ -352,9 +376,14 @@ export function drawFruit(ctx, crop, x, y, r) {
     ctx.beginPath(); ctx.arc(0, 1, r * 0.95, 0, Math.PI * 2); ctx.clip();
     ctx.fillStyle = 'rgba(255,255,255,0.26)'; // light top
     ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.42, r * 0.55, r * 0.36, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(120,10,0,0.18)'; // shaded underside grounds the sphere
+    ctx.beginPath(); ctx.ellipse(r * 0.15, r * 0.78, r * 0.7, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.fillStyle = 'rgba(255,255,255,0.95)'; // specular dot
     ctx.beginPath(); ctx.arc(-r * 0.33, -r * 0.28, r * 0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.55; // smaller companion glint
+    ctx.beginPath(); ctx.arc(-r * 0.1, -r * 0.5, r * 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
     // star calyx: five pointed sepals around a short stem
     ctx.fillStyle = '#3f9e4d';
     for (let i = 0; i < 5; i++) {
@@ -373,7 +402,7 @@ export function drawFruit(ctx, crop, x, y, r) {
 // Season banner tags, drawn as their own pass AFTER the beds and weather
 // (see drawGame): first-row plants and falling petals used to cross the
 // banner and nibble its letters — most visibly the SPRING "S"/"P".
-export function drawSeasonBanners(ctx) {
+export function drawSeasonBanners(ctx, world) {
   for (let q = 0; q < 4; q++) {
     const s = SEASONS[q];
     const qx = GRID_X + (q % 2) * GRID_W / 2;
@@ -382,6 +411,20 @@ export function drawSeasonBanners(ctx) {
     box(ctx, qx + 8, qy + 7, 124, 20, 10, s.accent, '#ffffff');
     drawSeasonIcon(ctx, s.id, qx + 21, qy + 17);
     txt(ctx, s.name, qx + 36, qy + 17, 13, '#26303a', 'left', 800);
+    // ripe count at the pill's right end, from real bed state. The pill
+    // keeps its 124px width (first-row name tags sit just past its right
+    // edge), so the label is measured and only drawn at a size that
+    // leaves a clear gap after the season name — 'RIPE×n', falling back
+    // to '×n' if a name ever runs long.
+    if (world) {
+      const ripe = world.beds.filter((b) => b.crop && b.stage === RIPE && b.season.id === s.id).length;
+      ctx.font = f(13, 800);
+      const nameEnd = qx + 36 + ctx.measureText(s.name).width;
+      ctx.font = f(9.5, 800);
+      let label = 'RIPE×' + ripe;
+      if (nameEnd + 6 + ctx.measureText(label).width > qx + 126) label = '×' + ripe;
+      txt(ctx, label, qx + 126, qy + 17, 9.5, '#26303a', 'right', 800);
+    }
   }
 }
 
@@ -561,7 +604,16 @@ export function drawPlant(ctx, bed, cx, cy) {
       ctx.fillStyle = '#f7ead0';
       ctx.beginPath(); ctx.ellipse(dx - 1.6, 11.8, 2.4, 1.5, 0.3, 0, Math.PI * 2); ctx.fill();
     }
-    txt(ctx, 'seed', 0, 34, 9, '#e8dcc0', 'center', 400);
+    // soil speckles pressed into the mound's dark band
+    ctx.fillStyle = 'rgba(90,60,30,0.5)';
+    for (const [sx2, sy2] of [[-16, 18], [7, 19.5], [17, 17]]) {
+      ctx.beginPath(); ctx.arc(sx2, sy2, 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // caption floats above the mound, mid-soil: at the plant's scale it
+    // used to sit at local y=34, which lands in the bed's moisture-bar
+    // band (bar + % pill are drawn after the plant and buried all but a
+    // sliver of the word) — up here nothing else draws over it
+    txt(ctx, 'seed', 0, 0, 9, '#e8dcc0', 'center', 400);
   } else if (stage === 1) {
     ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.beginPath(); ctx.ellipse(0, 23, 13, 3.6, 0, 0, Math.PI * 2); ctx.fill();
@@ -575,6 +627,7 @@ export function drawPlant(ctx, bed, cx, cy) {
     leafShape(ctx, -1, -2, 16, 5.4, -2.5, leafDark, leafDark);
     leafShape(ctx, 1, -3, 16, 5.4, -0.62, crop.leaf, leafDark);
     leafShape(ctx, -1, -2, 13, 4.4, -2.5, leafLight, leafDark);
+    leafShape(ctx, 0, -4, 11, 4.2, -1.5, leafLight, leafDark); // centre leaf stands upright
   } else if (stage === 2) {
     ctx.fillStyle = 'rgba(0,0,0,0.17)';
     ctx.beginPath(); ctx.ellipse(0, 25, 19, 4.6, 0, 0, Math.PI * 2); ctx.fill();
@@ -589,6 +642,7 @@ export function drawPlant(ctx, bed, cx, cy) {
     leafShape(ctx, -1, -19, 16, 8, -2.2, crop.leaf, leafDark);
     leafShape(ctx, 1, -22, 15, 7.8, -0.85, crop.leaf, leafDark);
     leafShape(ctx, 0, -10, 14, 7, -1.5, leafLight, leafDark);
+    leafShape(ctx, 2, -3, 13, 6.4, -0.35, leafLight, leafDark); // low front leaf fills the bush
     // two small buds in the crop's fruit colour
     ctx.fillStyle = crop.fruit;
     ctx.beginPath(); ctx.arc(9, -9, 2.7, 0, Math.PI * 2); ctx.fill();
@@ -613,6 +667,8 @@ export function drawPlant(ctx, bed, cx, cy) {
     leafShape(ctx, -3, -8, 18, 8.6, -2.45, crop.leaf, leafDark);
     leafShape(ctx, 2, -17, 17, 8.4, -0.55, crop.leaf, leafDark);
     leafShape(ctx, 0, -13, 14, 7.2, -1.5, leafLight, leafDark);
+    leafShape(ctx, -3, -1, 15, 7.4, -2.95, leafLight, leafDark); // bright skirt leaves at the base
+    leafShape(ctx, 3, -5, 14, 7, -0.2, leafLight, leafDark);
     drawFruit(ctx, crop, -11, -6, 10.5);
     drawFruit(ctx, crop, 12, -18, 10.5);
     drawFruit(ctx, crop, 0, -30, 9.5);
@@ -683,6 +739,9 @@ export function drawBeds(ctx, world) {
     // wooden plank frame with corner pegs around the soil
     box(ctx, x + 4, y + 23, CELL_W - 8, CELL_H - 44, 10, '#a4713e', '#7d5527');
     box(ctx, x + 6.5, y + 25.5, CELL_W - 13, 5, 3, '#c08d4e');
+    // wood grain dashes along the frame's top plank
+    ctx.fillStyle = 'rgba(90,58,26,0.5)';
+    for (const gx of [16, 38, 62]) ctx.fillRect(x + gx, y + 27.6, 9, 1.4);
     ctx.fillStyle = '#7d5527';
     for (const [px2, py2] of [[x + 9, y + 28], [x + CELL_W - 9, y + 28], [x + 9, y + CELL_H - 26], [x + CELL_W - 9, y + CELL_H - 26]]) {
       ctx.beginPath(); ctx.arc(px2, py2, 2.6, 0, Math.PI * 2); ctx.fill();
@@ -711,6 +770,11 @@ export function drawBeds(ctx, world) {
       ctx.fillRect(x + 12, y + 31, CELL_W - 24, 3);
     }
     ctx.restore();
+    // tiny soil pebbles in the corners, clear of the plant and the bars
+    ctx.fillStyle = 'rgba(40,26,14,0.35)';
+    for (const [sx2, sy2] of [[17, 38], [CELL_W - 30, 36], [19, CELL_H - 38], [CELL_W - 21, CELL_H - 40]]) {
+      ctx.beginPath(); ctx.arc(x + sx2, y + sy2, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
     if (bed.crop) drawPlant(ctx, bed, x + CELL_W / 2, y + CELL_H / 2 + 8);
     else txt(ctx, 'empty bed', x + CELL_W / 2, y + CELL_H / 2 + 6, 11, 'rgba(255,255,255,0.6)', 'center', 400);
     // ripe crops sparkle so a full bed reads at a glance
@@ -997,12 +1061,20 @@ export function drawGardener(ctx, world) {
   ctx.fillStyle = '#3f6fb5'; ctx.fillRect(-12, 8, 24, 30);                          // overalls
   ctx.fillStyle = '#35609c'; ctx.fillRect(2, 8, 10, 30);                            // overalls shade side
   ctx.fillStyle = '#7ea8d8'; ctx.fillRect(-12, 8, 3.4, 30);                         // overalls light edge
+  ctx.fillStyle = '#35609c'; ctx.fillRect(-5, 20, 10, 9);                          // chest pocket
+  ctx.strokeStyle = '#7ea8d8'; ctx.lineWidth = 1; ctx.strokeRect(-5, 20, 10, 9);
+  ctx.fillStyle = '#ffd94d';                                                        // brass buttons
+  ctx.beginPath(); ctx.arc(-6, 10.5, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, 10.5, 1.3, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#58b368'; ctx.fillRect(-17, -12, 34, 22);                        // shirt
   ctx.fillStyle = '#4da75e'; ctx.fillRect(3, -12, 14, 22);                          // shirt shade side
   ctx.fillStyle = '#79cc8a'; ctx.fillRect(-17, -12, 6, 22);                         // shirt light side
   ctx.fillStyle = '#f2c185'; ctx.beginPath(); ctx.arc(0, -24, 11, 0, Math.PI * 2); ctx.fill(); // head
   ctx.fillStyle = 'rgba(190,120,60,0.35)';                                          // face shade side
   ctx.beginPath(); ctx.arc(3.4, -24, 9.4, -0.9, 0.9); ctx.lineTo(3.4, -24); ctx.fill();
+  ctx.fillStyle = 'rgba(240,130,110,0.5)';                                          // rosy cheeks
+  ctx.beginPath(); ctx.arc(-6.8, -21.5, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(7, -21.5, 1.7, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#26303a';
   ctx.beginPath(); ctx.arc(-3.4, -25, 1.3, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(3.6, -25, 1.3, 0, Math.PI * 2); ctx.fill();
@@ -1377,7 +1449,7 @@ export function drawGame(ctx, world) {
   drawQuiltBackdrop(ctx, world);
   drawBeds(ctx, world);
   drawParticles(ctx, world);
-  drawSeasonBanners(ctx);
+  drawSeasonBanners(ctx, world);
   drawGardener(ctx, world);
   drawLeftPanel(ctx, world);
   drawRightPanel(ctx, world);
